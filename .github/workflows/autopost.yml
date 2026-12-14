@@ -37,6 +37,10 @@ jobs:
         run: |
           pip install requests pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+      - name: git 설정
+        run: |
+          git config user.name "pn-autopost"
+          git config user.email "actions@users.noreply.github.com"
       - name: 기사 만들기·올리기
         env:
           MODE: ${{ github.event_name == 'schedule' && vars.SCHEDULE_MODE || inputs.mode }}
@@ -52,7 +56,5 @@ jobs:
       - name: 발행 기록 저장
         if: always()
         run: |
-          git config user.name "pn-autopost"
-          git config user.email "actions@users.noreply.github.com"
           git add state/published.json
-          git diff --cached --quiet || (git commit -m "발행 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && git push)
+          git diff --cached --quiet || (git commit -m "발행 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && (git push || (git pull --rebase && git push)))
