@@ -2,8 +2,8 @@ name: 자동 발행
 
 on:
   schedule:
-    # 한국 시간 07:17부터 21:17까지 2시간마다 (UTC 기준 표기)
-    - cron: "17 22,0,2,4,6,8,10,12 * * *"
+    # 24시간 매시간 17분 실행. 기사 간격·상한은 publish.py에서 관리
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       mode:
