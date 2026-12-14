@@ -71,7 +71,7 @@ def mask(s):
 def wp(method, path, **kw):
     auth = base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode()
     headers = kw.pop("headers", {})
-    headers.update({"Authorization": f"Basic {auth}", "User-Agent": UA})
+    headers.update({"X-PN-Auth": auth, "User-Agent": UA})  # 가비아가 Authorization 헤더를 막아서 전용 헤더 사용
     # 고유주소 설정과 상관없이 동작하는 ?rest_route= 방식 (/wp-json/ 은 가비아에서 404로 돌려보냄)
     path = path.lstrip("/")
     q = ""
