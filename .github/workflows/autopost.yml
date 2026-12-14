@@ -27,7 +27,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -50,6 +50,8 @@ jobs:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KOBIS_KEY: ${{ secrets.KOBIS_KEY }}
+          KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
         run: |
           if [ -z "$MODE" ]; then echo "자동 실행이 꺼져 있습니다 (변수 SCHEDULE_MODE 없음)"; exit 0; fi
           python publish.py
