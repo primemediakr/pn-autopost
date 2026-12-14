@@ -699,7 +699,7 @@ def src_weather():
         body = "\n".join(it.get(k, "") for k in ("t1", "t2", "t3", "t4", "t5", "t6", "t7", "other") if it.get(k))
         if len(body) < 80:
             continue
-        out.append({"sid": f"weather:{it.get('tmFc')}:{it.get('tmSeq')}", "kind": "data", "dept": "기상청",
+        out.append({"sid": f"weather:{str(it.get('tmFc'))[:8]}", "kind": "data", "dept": "기상청",
                     "title": f"기상청 기상특보 통보문 (발표 {it.get('tmFc')})", "subtitle": "", "date": it.get("tmFc", ""),
                     "body": body, "url": "https://www.weather.go.kr/w/special-report/overall.do", "html": "",
                     "credit": "기상청 기상특보 통보문", "photo_caption": "", "hint": "society",
@@ -877,6 +877,77 @@ def check(art, src):
     return problems
 
 
+# ================================================================ 중복 방지 · 발행 간격
+GAP_MIN = int(os.environ.get("GAP_MIN", "20"))        # 기사 사이 최소 간격(분)
+RUN_CAP = int(os.environ.get("RUN_CAP", "3"))         # 한 번 실행에 최대 기사 수
+DAY_CAP = int(os.environ.get("DAY_CAP", "30"))        # 하루 최대 기사 수
+SIM_LIMIT = 0.45                                       # 제목 유사도 이 이상이면 같은 기사로 봄
+
+
+def _norm(t):
+    t = html.unescape(re.sub("<[^>]+>", "", t or ""))
+    return re.sub(r"[^0-9A-Za-z가-힣]", "", t)
+
+
+def _bigrams(t):
+    t = _norm(t)
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def similar(a, b):
+    A, B = _bigrams(a), _bigrams(b)
+    if not A or not B:
+        return 0.0
+    return len(A & B) / min(len(A), len(B))
+
+
+def recent_posts():
+    """최근 3일 기사 제목과 발행시각(예약 포함)"""
+    out = []
+    for st in ("publish", "future"):
+        try:
+            for pg in (1, 2):
+                rows = wp("GET", "posts", params={"per_page": 100, "page": pg, "status": st, "context": "edit",
+                                                  "after": (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()})
+                for r in rows:
+                    t = (r.get("title") or {}).get("raw") or (r.get("title") or {}).get("rendered", "")
+                    d = datetime.fromisoformat(r["date_gmt"]).replace(tzinfo=timezone.utc)
+                    out.append({"id": r["id"], "title": t, "date": d, "status": st})
+                if len(rows) < 100:
+                    break
+        except Exception as e:
+            log(f"  (최근 기사 조회 실패: {st})", mask(str(e))[:120])
+    return out
+
+
+def is_dup(title, recent):
+    for r in recent:
+        if similar(title, r["title"]) >= SIM_LIMIT:
+            return r["title"]
+    return None
+
+
+def publish_overdue(recent):
+    """예약 시각이 지났는데 아직 예약 상태인 기사 발행 (서버 예약이 놓친 경우 대비)"""
+    now = datetime.now(timezone.utc)
+    for r in recent:
+        if r["status"] == "future" and r["date"] <= now:
+            try:
+                wp("POST", f"posts/{r['id']}", json={"status": "publish"})
+                r["status"] = "publish"
+                log(f"  예약 지난 기사 발행: {r['title'][:40]}")
+            except Exception as e:
+                log("  예약 기사 발행 실패:", mask(str(e))[:120])
+
+
+def next_slot(recent):
+    """마지막 기사(예약 포함)로부터 GAP_MIN분 뒤. 지금보다 이르면 지금"""
+    now = datetime.now(timezone.utc)
+    last = max([r["date"] for r in recent], default=now - timedelta(days=1))
+    return max(now + timedelta(minutes=1), last + timedelta(minutes=GAP_MIN))
+
+
+
 def main():
     missing = [k for k, v in {"WP_USER": WP_USER, "WP_APP_PASSWORD": WP_PASS,
                               "GEMINI_API_KEY": GEMINI_KEY, "DATA_GO_KR_KEY": DATA_KEY}.items() if not v]
@@ -909,11 +980,28 @@ def main():
 
     backfill_images()
     done = load_state()
+    recent = recent_posts()
+    publish_overdue(recent)
+    today_kst = datetime.now(KST).date()
+    today_count = sum(1 for r in recent if r["date"].astimezone(KST).date() == today_kst)
+    queued = sum(1 for r in recent if r["status"] == "future")
+    log(f"[발행 관리] 오늘 {today_count}건 / 예약 대기 {queued}건 / 간격 {GAP_MIN}분 / 1회 최대 {RUN_CAP}건 / 하루 최대 {DAY_CAP}건")
     used = {}
     posted = 0
     for src in sources:
         lk = src["limit_key"]
+        if posted >= RUN_CAP or today_count + posted >= DAY_CAP:
+            log("  이번 실행 상한 도달 → 나머지는 다음 실행에서")
+            break
+        if next_slot(recent) > datetime.now(timezone.utc) + timedelta(minutes=70):
+            log("  예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지")
+            break
         if src["sid"] in done or used.get(lk, 0) >= PER_RUN.get(lk, 1):
+            continue
+        dup = is_dup(src["title"], recent) if src["kind"] != "data" else None
+        if dup:
+            log(f"  중복(원문 제목) 제외: {src['title'][:40]} ≈ {dup[:40]}")
+            done.append(src["sid"])
             continue
         if len(src["body"]) < 200:
             done.append(src["sid"])
@@ -928,6 +1016,9 @@ def main():
             log("  기사 작성 실패:", mask(str(e))[:200])
             continue
         problems = check(art, src)
+        dup = is_dup(art.get("title", ""), recent) if src["kind"] != "data" else None
+        if dup:
+            problems.append(f"이미 비슷한 기사 있음: {dup[:40]}")
         if problems:
             log("  → 제외:", "; ".join(problems)[:300])
             done.append(src["sid"])
@@ -959,15 +1050,24 @@ def main():
             done.append(src["sid"])
             save_state(done)
             continue
+        slot = next_slot(recent)
+        immediate = slot <= datetime.now(timezone.utc) + timedelta(minutes=2)
+        status = ("publish" if immediate else "future") if MODE == "run" else "draft"
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
-                "status": "publish" if MODE == "run" else "draft",
+                "status": status,
                 "categories": [cat_id(art.get("category") or src.get("hint"))],
                 "tags": tag_ids(art.get("tags", [])),
                 "meta": {"pn_source": source_txt, "pn_image_url": img_url, "pn_image_caption": img_cap,
                          "pn_ai_image": "1" if img_ai else ""}}
+        if not immediate:
+            post["date_gmt"] = slot.strftime("%Y-%m-%dT%H:%M:%S")
+        else:
+            slot = datetime.now(timezone.utc)
         try:
             res = wp("POST", "posts", json=post)
-            log(f"  ✅ {'발행' if post['status'] == 'publish' else '임시글'}: {res.get('link')}")
+            label = {"publish": "발행", "future": f"예약({slot.astimezone(KST):%H:%M})", "draft": "임시글"}[status]
+            log(f"  ✅ {label}: {res.get('link')}")
+            recent.append({"id": res["id"], "title": art["title"], "date": slot, "status": status})
             done.append(src["sid"])
             used[lk] = used.get(lk, 0) + 1
             posted += 1
