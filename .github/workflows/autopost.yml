@@ -33,7 +33,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - name: 준비 (라이브러리·한글 글꼴)
+        run: |
+          pip install requests pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
       - name: 기사 만들기·올리기
         env:
           MODE: ${{ github.event_name == 'schedule' && vars.SCHEDULE_MODE || inputs.mode }}
