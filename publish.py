@@ -34,6 +34,8 @@ WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "").replace(" ", "")
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 DATA_KEY = os.environ.get("DATA_GO_KR_KEY", "")
+KOBIS_KEY = os.environ.get("KOBIS_KEY", "")
+KOPIS_KEY = os.environ.get("KOPIS_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip()
 
 POLICY_API = "https://apis.data.go.kr/1371000/policyNewsService2/policyNewsList2"
@@ -172,7 +174,7 @@ def image_candidates(contents_html, page_url):
     return out[:6]
 
 
-def fetch_photo(url):
+def fetch_photo(url, allow_vertical=False):
     """쓸 만한 사진이면 (바이트, 타입) 반환. 너무 작거나 세로로 긴 이미지·표 이미지는 거름"""
     try:
         from io import BytesIO
@@ -182,9 +184,18 @@ def fetch_photo(url):
             return None
         im = Image.open(BytesIO(r.content))
         w, h = im.size
+        im = im.convert("RGB")
+        if allow_vertical and h > w * 1.1 and w >= 250:
+            # 세로 포스터: 흐린 배경 위에 포스터를 가운데 얹어 가로형(16:10)으로
+            from PIL import ImageFilter
+            W, H = 1200, 750
+            bg = im.resize((W, int(h * W / w))).crop((0, 0, W, H)).filter(ImageFilter.GaussianBlur(30))
+            ph = H - 60
+            pw = int(w * ph / h)
+            bg.paste(im.resize((pw, ph)), ((W - pw) // 2, 30))
+            im, w, h = bg, W, H
         if w < 500 or h < 280 or h > w * 1.3:
             return None
-        im = im.convert("RGB")
         if w > 1600:
             im = im.resize((1600, int(h * 1600 / w)))
         buf = BytesIO()
@@ -279,15 +290,15 @@ def ai_image(title, summary):
     return None
 
 
-def featured_image(title, dept, contents_html, page_url, summary=""):
+def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False):
     """대표 이미지: 보도자료 사진 -> 없으면 AI 생성 이미지(표시) -> 그래도 없으면 None(기사 제외).
     반환: (주소, 사진 설명, AI 여부)"""
     for u in image_candidates(contents_html, page_url):
-        data = fetch_photo(u)
+        data = fetch_photo(u, allow_vertical)
         if data:
             try:
                 url = store_image(data)
-                log("  사진: 보도자료 사진 사용")
+                log("  사진: 원문 사진 사용")
                 return url, f"사진={dept} 제공(대한민국 정책브리핑)", False
             except Exception as e:
                 log("  사진 저장 실패:", mask(str(e))[:150])
@@ -509,113 +520,437 @@ def save_state(ids):
         json.dump(ids[-3000:], f, ensure_ascii=False, indent=0)
 
 
+
+# ================================================================ 여러 출처 수집기
+# 각 수집기는 아래 형태의 dict 목록을 돌려준다
+#   sid: 중복 방지용 고유값, kind: press|trend|data, dept: 출처 기관/언론,
+#   title, body(원문 텍스트), url(원문 주소), html(사진 찾기용 원문 HTML), credit(출처 표시 문구),
+#   photo_caption(실사진일 때 설명), hint(카테고리 힌트), limit_key(출처별 1회 상한 묶음)
+
+HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨", "투신", "성폭", "성범죄", "성추행", "성착취",
+                "성매매", "강간", "불법촬영", "아동학대", "미성년", "초등학생", "중학생", "고등학생", "학폭", "학교폭력"]
+
+PER_RUN = {"policy": 3, "ministry": 3, "mofa": 1, "weather": 1, "trend": 2, "movie": 1, "stage": 1}
+
+
+def http_get(url, params=None, timeout=40, tries=3):
+    last = None
+    for i in range(tries):
+        try:
+            r = requests.get(url, params=params, headers={"User-Agent": UA}, timeout=timeout)
+            return r
+        except Exception as e:
+            last = e
+            time.sleep(4 * (i + 1))
+    raise last
+
+
+def records(text):
+    """XML이든 JSON이든 '제목이 있는 항목'들을 dict 목록으로 뽑아냄"""
+    text = (text or "").strip()
+    out = []
+    if text.startswith("{") or text.startswith("["):
+        def walk(o):
+            if isinstance(o, dict):
+                keys = {k.lower() for k in o}
+                if keys & {"title", "subject", "sj", "nttsj", "prfnm", "movienm"}:
+                    out.append({k: (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)) for k, v in o.items()})
+                    return
+                for v in o.values():
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk(json.loads(text))
+        return out
+    root = ET.fromstring(text)
+    for el in root.iter():
+        kids = list(el)
+        if kids and any(k.tag.lower() in ("title", "subject", "sj", "nttsj", "prfnm", "movienm") for k in kids):
+            out.append({k.tag: (k.text or "") for k in kids})
+    return out
+
+
+def page_text(url):
+    """원문 페이지에서 본문 글자만 대략 추출 (본문이 API에 없을 때)"""
+    try:
+        r = http_get(url, timeout=30)
+        h = r.text
+        m = re.search(r"(?is)<article[^>]*>(.*?)</article>", h)
+        if m and len(to_text(m.group(1))) > 300:
+            return to_text(m.group(1)), h
+        paras = [to_text(x) for x in re.findall(r"(?is)<p[^>]*>(.*?)</p>", h)]
+        txt = "\n".join(x for x in paras if len(x) > 30)
+        if len(txt) < 200:
+            m = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:)?description["\'][^>]+content=["\']([^"\']+)', h, re.I)
+            txt = html.unescape(m.group(1)) if m else txt
+        return txt, h
+    except Exception:
+        return "", ""
+
+
+def src_policy():
+    items = fetch_press()
+    out = []
+    for it in items:
+        if get(it, "GroupingCode").lower() != "brief" and not is_type1(get(it, "KoglType")):
+            continue
+        body = to_text(get(it, "DataContents", "Contents"))
+        dept = get(it, "MinisterCode", "DeptName") or "정부"
+        out.append({"sid": get(it, "NewsItemId", "NewsId", "OriginalUrl") or get(it, "Title"), "kind": "press",
+                    "dept": dept, "title": get(it, "Title"),
+                    "subtitle": " / ".join(x for x in [get(it, "SubTitle1"), get(it, "SubTitle2")] if x),
+                    "date": get(it, "ApproveDate", "ModifyDate"), "body": body, "url": get(it, "OriginalUrl"),
+                    "html": get(it, "DataContents", "Contents"),
+                    "credit": f"{dept} 보도자료 (대한민국 정책브리핑)",
+                    "photo_caption": f"사진={dept} 제공(대한민국 정책브리핑)", "limit_key": "policy"})
+    return out
+
+
+def _ministry(name, url, params, limit_key="ministry"):
+    r = http_get(url, params=params)
+    if r.status_code != 200:
+        raise RuntimeError(mask(f"{name} API 오류 {r.status_code}: {r.text[:200]}"))
+    out = []
+    for it in records(r.text):
+        title = get(it, "title", "subject", "sj", "nttSj")
+        link = get(it, "viewUrl", "link", "url", "detailUrl", "linkUrl")
+        raw = get(it, "content", "contents", "cn", "nttCn", "body")
+        date = get(it, "pressDt", "regDt", "regDate", "date", "writeDate", "reg_date", "pubDate")
+        body = to_text(raw)
+        page_html = raw
+        if len(body) < 300 and link:  # 본문이 API에 없으면 원문 페이지에서
+            body, page_html = page_text(link)
+        out.append({"sid": f"{name}:{get(it, 'id', 'nttId', 'seq', 'no') or link or title}", "kind": "press",
+                    "dept": name, "title": title, "subtitle": "", "date": date, "body": body, "url": link,
+                    "html": page_html or "", "credit": f"{name} 보도자료",
+                    "photo_caption": f"사진={name} 제공", "limit_key": limit_key})
+    return out
+
+
+def src_ministries():
+    today = datetime.now(KST)
+    y = today - timedelta(days=1)
+    out = []
+    jobs = [
+        ("재정경제부", "https://apis.data.go.kr/1053000/brief",
+         {"serviceKey": DATA_KEY, "start_date": y.strftime("%Y%m%d"), "end_date": today.strftime("%Y%m%d"),
+          "page_no": 1, "page_unit": 20, "result_type": "json"}),
+        ("과학기술정보통신부", "https://apis.data.go.kr/1721000/msitpressreleaseinfo",
+         {"ServiceKey": DATA_KEY, "pageNo": 1, "numOfRows": 15, "returnType": "json"}),
+        ("중소벤처기업부", "https://apis.data.go.kr/1421000/mssPressService_v2",
+         {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 15,
+          "startDate": y.strftime("%Y-%m-%d"), "endDate": today.strftime("%Y-%m-%d")}),
+    ]
+    for name, url, params in jobs:
+        try:
+            got = _ministry(name, url, params)
+            log(f"[{name}] {len(got)}건")
+            out += got
+        except Exception as e:
+            log(f"  [{name}] 받기 실패:", mask(str(e))[:200])
+    try:
+        got = _ministry("외교부", "https://apis.data.go.kr/1262000/pressRlsService1",
+                        {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "returnType": "JSON"}, "mofa")
+        for g in got:
+            g["hint"] = "world"
+        log(f"[외교부] {len(got)}건")
+        out += got
+    except Exception as e:
+        log("  [외교부] 받기 실패:", mask(str(e))[:200])
+    return out
+
+
+def src_weather():
+    today = datetime.now(KST)
+    r = http_get("https://apis.data.go.kr/1360000/WthrWrnInfoService/getWthrWrnMsg",
+                 params={"ServiceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "dataType": "JSON", "stnId": 108,
+                         "fromTmFc": (today - timedelta(days=1)).strftime("%Y%m%d"),
+                         "toTmFc": today.strftime("%Y%m%d")})
+    if r.status_code != 200:
+        raise RuntimeError(mask(f"기상특보 API 오류 {r.status_code}: {r.text[:200]}"))
+    try:
+        items = r.json()["response"]["body"]["items"]["item"]
+    except Exception:
+        return []
+    out = []
+    for it in items if isinstance(items, list) else [items]:
+        it = {k: str(v) for k, v in it.items()}
+        body = "\n".join(it.get(k, "") for k in ("t1", "t2", "t3", "t4", "t5", "t6", "t7", "other") if it.get(k))
+        if len(body) < 80:
+            continue
+        out.append({"sid": f"weather:{it.get('tmFc')}:{it.get('tmSeq')}", "kind": "data", "dept": "기상청",
+                    "title": f"기상청 기상특보 통보문 (발표 {it.get('tmFc')})", "subtitle": "", "date": it.get("tmFc", ""),
+                    "body": body, "url": "https://www.weather.go.kr/w/special-report/overall.do", "html": "",
+                    "credit": "기상청 기상특보 통보문", "photo_caption": "", "hint": "society",
+                    "limit_key": "weather"})
+    out.sort(key=lambda x: x["sid"], reverse=True)
+    return out[:1]  # 가장 최근 통보문 하나만
+
+
+def src_movie():
+    if not KOBIS_KEY:
+        return []
+    d = (datetime.now(KST) - timedelta(days=1)).strftime("%Y%m%d")
+    r = http_get("https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json",
+                 params={"key": KOBIS_KEY, "targetDt": d})
+    rows = r.json().get("boxOfficeResult", {}).get("dailyBoxOfficeList", [])
+    if not rows:
+        return []
+    lines = [f"{x['rank']}위 {x['movieNm']} | 개봉일 {x.get('openDt','')} | 일 관객 {x['audiCnt']}명 | 누적 관객 {x['audiAcc']}명 | "
+             f"매출액 점유율 {x.get('salesShare','')}% | 순위 변동 {x.get('rankInten','')} | 신규진입 {x.get('rankOldAndNew','')}"
+             for x in rows]
+    body = f"영화진흥위원회 영화관입장권통합전산망 일별 박스오피스 ({d[:4]}년 {int(d[4:6])}월 {int(d[6:])}일 기준)\n" + "\n".join(lines)
+    return [{"sid": f"movie:{d}", "kind": "data", "dept": "영화진흥위원회", "title": f"{d} 일별 박스오피스",
+             "subtitle": "", "date": d, "body": body, "url": "https://www.kobis.or.kr", "html": "",
+             "credit": "영화진흥위원회 영화관입장권통합전산망(KOBIS)", "photo_caption": "",
+             "hint": "entertainment", "limit_key": "movie"}]
+
+
+def src_stage():
+    if not KOPIS_KEY or datetime.now(KST).weekday() != 0:  # 매주 월요일, 지난주 예매 순위
+        return []
+    end = datetime.now(KST) - timedelta(days=1)
+    r = http_get("http://www.kopis.or.kr/openApi/restful/boxoffice",
+                 params={"service": KOPIS_KEY, "ststype": "week", "date": end.strftime("%Y%m%d")})
+    rows = records(r.text)[:10]
+    if not rows:
+        log("  [KOPIS] 결과 없음:", r.text[:150])
+        return []
+    lines = [f"{get(x,'rnum')}위 {get(x,'prfnm')} | 장르 {get(x,'cate')} | 공연기간 {get(x,'prfpd')} | "
+             f"공연장 {get(x,'prfplcnm')} | 지역 {get(x,'area')}" for x in rows]
+    poster = _abs(get(rows[0], "poster"), "http://www.kopis.or.kr")
+    body = f"공연예술통합전산망(KOPIS) 주간 예매 순위 ({end:%Y년 %m월 %d일}까지 1주)\n" + "\n".join(lines)
+    return [{"sid": f"stage:{end:%Y%m%d}", "kind": "data", "dept": "공연예술통합전산망(KOPIS)",
+             "title": "주간 공연 예매 순위", "subtitle": "", "date": end.strftime("%Y%m%d"), "body": body,
+             "url": "https://www.kopis.or.kr", "html": f'<img src="{poster}">' if poster else "",
+             "credit": "(재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)",
+             "photo_caption": f"포스터=공연예술통합전산망(KOPIS) 제공", "hint": "entertainment", "limit_key": "stage"}]
+
+
+def src_trends():
+    """구글 트렌드 실시간 인기 검색어 → 서로 다른 언론 2곳 이상이 보도한 주제만"""
+    r = http_get("https://trends.google.com/trending/rss", params={"geo": "KR"})
+    root = ET.fromstring(r.text)
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    out = []
+    for item in root.iter("item"):
+        kw = (item.findtext("title") or "").strip()
+        if not kw or any(w in kw for w in HARD_EXCLUDE):
+            continue
+        news = []
+        for n in item.iter():
+            if n.tag.endswith("news_item"):
+                t = u = s = ""
+                for c in n:
+                    if c.tag.endswith("news_item_title"):
+                        t = html.unescape(c.text or "")
+                    elif c.tag.endswith("news_item_url"):
+                        u = c.text or ""
+                    elif c.tag.endswith("news_item_source"):
+                        s = c.text or ""
+                if u and s:
+                    news.append((t, u, s))
+        outlets = {s for _, _, s in news}
+        if len(outlets) < 2:
+            continue
+        texts, used = [], []
+        for t, u, s in news[:4]:
+            txt, _ = page_text(u)
+            if len(txt) > 150:
+                texts.append(f"[{s}] {t}\n{txt[:2500]}")
+                used.append((s, u))
+        if len({s for s, _ in used}) < 2:
+            continue
+        out.append({"sid": f"trend:{datetime.now(KST):%Y%m%d}:{kw}", "kind": "trend",
+                    "dept": "·".join(dict.fromkeys(s for s, _ in used)), "title": kw, "subtitle": "",
+                    "date": datetime.now(KST).strftime("%Y%m%d"), "body": "\n\n".join(texts), "url": used[0][1],
+                    "urls": used, "html": "", "credit": "", "photo_caption": "", "limit_key": "trend"})
+        if len(out) >= 6:
+            break
+    return out
+
+
+# ================================================================ 기사 작성 (출처 유형별 지시문)
+PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기자다. 아래는 화제 키워드 '{title}'에 대해 여러 언론이 보도한 내용이다.
+둘 이상의 언론이 공통으로 전한 '사실'만 골라 짧은 스트레이트 기사를 새로 쓴다.
+
+[절대 규칙]
+1. 원문 문장·표현·구성을 따라 쓰지 않는다. 사실만 뽑아 완전히 새 문장으로 쓴다. 따옴표 인용은 공식 발언 1개 이하, 20자 이내.
+2. 한 언론만 전한 내용, 추측, 의견, 평가, 루머는 쓰지 않는다. 숫자·날짜·이름은 원문 그대로.
+3. 본문 첫 문장 또는 둘째 문장에 "○○ 등 언론 보도에 따르면"처럼 출처 언론을 밝힌다.
+4. 다음에 해당하면 기사를 쓰지 말고 {{"skip": true, "reason": "이유"}}만 출력:
+   - 자살·자해, 성범죄, 아동·청소년이 피해자이거나 연루된 사건
+   - 일반인(공인이 아닌 사람)이나 수사·재판 중인 피의자의 실명·신상이 기사에 필요한 경우
+   - 확인되지 않은 의혹·폭로·사생활(열애·결별 등은 소속사 등 당사자 측 공식 확인이 보도된 경우만 가능)
+   - 공통 사실이 부족해 3문단을 채울 수 없는 경우
+5. 제목 40자 이내, 본문 3~6문단. '단독', '속보' 표기 금지.
+
+[분류] category는 다음 중 하나의 영문 슬러그:
+{cats}
+
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""]}}
+
+[언론 보도 모음]
+{body}
+"""
+
+PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기자다. 아래 '{dept}'의 공식 데이터만 근거로 스트레이트 기사를 쓴다.
+
+[절대 규칙]
+1. 데이터에 있는 숫자·이름·날짜만 쓴다. 데이터에 없는 배경 설명, 전망, 평가, 줄거리, 출연진 등은 쓰지 않는다.
+2. 숫자는 데이터 표기를 그대로 옮기고(천 단위 쉼표 허용), 새로 계산한 숫자를 만들지 않는다.
+3. 첫 문장에 출처 기관과 기준일을 밝힌다. 순위 데이터면 1위부터 주요 순위를 소개한다.
+4. 제목 40자 이내, 본문 3~6문단. 객관적 기사체.
+
+[분류] category는 다음 중 하나의 영문 슬러그:
+{cats}
+
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""]}}
+
+[데이터]
+{body}
+"""
+
+
+def write_any(model, src):
+    cats = "\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items())
+    if src["kind"] == "press":
+        return write_article(model, {"dept": src["dept"], "title": src["title"], "subtitle": src.get("subtitle", ""),
+                                     "date": src.get("date", ""), "body": src["body"][:7000]})
+    tmpl = PROMPT_TREND if src["kind"] == "trend" else PROMPT_DATA
+    prompt = tmpl.format(cats=cats, title=src["title"], dept=src["dept"], body=src["body"][:9000])
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
+    for attempt in range(3):
+        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                          params={"key": GEMINI_KEY}, json=body, timeout=180)
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(20 * (attempt + 1))
+            continue
+        if r.status_code != 200:
+            raise RuntimeError(mask(f"Gemini 오류 {r.status_code}: {r.text[:300]}"))
+        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+        return json.loads(text)
+    raise RuntimeError("Gemini 호출 한도 초과")
+
+
+def check(art, src):
+    """문제가 있으면 이유 목록 (있으면 그 기사는 올리지 않음)"""
+    if art.get("skip"):
+        return [f"AI가 제외 판단: {art.get('reason', '')}"]
+    if art.get("category") not in CATEGORIES and src.get("hint"):
+        art["category"] = src["hint"]
+    problems = verify(art, src["title"] + "\n" + src.get("subtitle", "") + "\n" + src["body"])
+    problems = [p for p in problems if not p.startswith("주의 단어")]
+    gen = art.get("title", "") + "\n" + "\n".join(art.get("paragraphs", []))
+    for w in HARD_EXCLUDE:
+        if w in gen:
+            problems.append(f"제외 주제: {w}")
+    return problems
+
+
 def main():
     missing = [k for k, v in {"WP_USER": WP_USER, "WP_APP_PASSWORD": WP_PASS,
                               "GEMINI_API_KEY": GEMINI_KEY, "DATA_GO_KR_KEY": DATA_KEY}.items() if not v]
     if missing:
         log("❌ GitHub Secrets가 비어 있음:", ", ".join(missing))
         sys.exit(1)
-    log(f"모드: {MODE} / 한 번에 최대 {MAX_POSTS}건 / {datetime.now(KST):%Y-%m-%d %H:%M} KST")
-
-    ok = True
+    log(f"모드: {MODE} / {datetime.now(KST):%Y-%m-%d %H:%M} KST")
     try:
         wp_check()
-    except Exception as e:
-        ok = False
-        log("❌ [워드프레스]", mask(str(e)))
-    try:
-        items = fetch_press()
-        groups = {}
-        for it in items:
-            g = get(it, "GroupingCode") or "(없음)"
-            groups[g] = groups.get(g, 0) + 1
-        kogl = {}
-        for it in items:
-            k = get(it, "KoglType") or "(없음)"
-            kogl[k] = kogl.get(k, 0) + 1
-        log(f"[보도자료] {len(items)}건 받음. 구분별: {groups} / 공공누리 유형별: {kogl}")
-        for it in items[:5]:
-            log(f"  - [{get(it, 'MinisterCode')}] {get(it, 'Title')[:50]} (유형 {get(it, 'KoglType')}, 본문 {len(to_text(get(it, 'DataContents')))}자)")
-    except Exception as e:
-        ok = False
-        items = []
-        log("❌ [보도자료]", mask(str(e)))
-    try:
         model = pick_model()
         log(f"[Gemini] 사용할 모델: {model}")
     except Exception as e:
-        ok = False
-        log("❌ [Gemini]", mask(str(e)))
-    if not ok:
+        log("❌ 연결 실패:", mask(str(e)))
         sys.exit(1)
+
+    sources = []
+    for name, fn in [("정책브리핑", src_policy), ("부처 보도자료", src_ministries), ("기상특보", src_weather),
+                     ("영화 박스오피스", src_movie), ("공연 예매", src_stage), ("구글 트렌드", src_trends)]:
+        try:
+            got = fn()
+            log(f"[{name}] 후보 {len(got)}건")
+            sources += got
+        except Exception as e:
+            log(f"❌ [{name}] 실패:", mask(str(e))[:200])
     if MODE == "test":
-        log("✅ 연결 점검 완료. 실제 발행은 MODE=draft 또는 run 으로 실행하세요.")
+        for s_ in sources[:30]:
+            log(f"  - ({s_['limit_key']}) [{s_['dept']}] {s_['title'][:50]} / 본문 {len(s_['body'])}자")
+        log("✅ 연결 점검 완료 (test 모드라 올리지 않음)")
         return
 
     backfill_images()
     done = load_state()
-    # 보도자료(brief)가 있으면 우선, 없으면 공공누리 제1유형(출처표시·변경 허용) 정책뉴스만 사용
-    briefs = [it for it in items if get(it, "GroupingCode").lower() == "brief"]
-    if not briefs:
-        briefs = [it for it in items if is_type1(get(it, "KoglType"))]
-    log(f"[선별] 기사화 대상 {len(briefs)}건 (나머지는 이용 조건 확인 불가로 제외)")
-    briefs.sort(key=lambda it: get(it, "ApproveDate", "ModifyDate"), reverse=True)
+    used = {}
     posted = 0
-    for it in briefs:
-        if posted >= MAX_POSTS:
-            break
-        sid = get(it, "NewsItemId", "NewsId", "OriginalUrl") or get(it, "Title")
-        if sid in done:
+    for src in sources:
+        lk = src["limit_key"]
+        if src["sid"] in done or used.get(lk, 0) >= PER_RUN.get(lk, 1):
             continue
-        body = to_text(get(it, "DataContents", "Contents"))
-        if len(body) < 300:  # 본문이 첨부파일에만 있는 경우 등
-            log("  건너뜀(본문 짧음):", get(it, "Title")[:50])
-            done.append(sid)
+        if len(src["body"]) < 200:
+            done.append(src["sid"])
             continue
-        src = {"dept": get(it, "MinisterCode", "DeptName") or "정부",
-               "title": get(it, "Title"),
-               "subtitle": " / ".join(x for x in [get(it, "SubTitle1"), get(it, "SubTitle2"), get(it, "SubTitle3")] if x),
-               "date": get(it, "ApproveDate", "ModifyDate"),
-               "body": body[:7000]}
-        log(f"▶ {src['dept']} | {src['title'][:60]}")
+        if src["kind"] != "trend" and any(w in src["title"] for w in HARD_EXCLUDE):
+            done.append(src["sid"])
+            continue
+        log(f"▶ ({lk}) {src['dept']} | {src['title'][:60]}")
         try:
-            art = write_article(model, src)
+            art = write_any(model, src)
         except Exception as e:
-            log("  기사 작성 실패:", mask(str(e)))
+            log("  기사 작성 실패:", mask(str(e))[:200])
             continue
-        problems = verify(art, src["title"] + "\n" + src["subtitle"] + "\n" + body)
-        status = "publish" if (MODE == "run" and not problems) else "draft"
+        problems = check(art, src)
         if problems:
-            log("  ⚠ 검증 걸림 → 임시글:", "; ".join(problems))
+            log("  → 제외:", "; ".join(problems)[:300])
+            done.append(src["sid"])
+            save_state(done)
+            continue
 
-        url = get(it, "OriginalUrl")
-        source_txt = f"{src['dept']} 보도자료 (대한민국 정책브리핑)" + (f"\n{url}" if url else "")
+        if src["kind"] == "trend":
+            names = "·".join(dict.fromkeys(s for s, _ in src["urls"]))
+            source_txt = f"{names} 등 언론 보도 종합\n" + "\n".join(u for _, u in src["urls"])
+            note = f"※ 이 기사는 {html.escape(names)} 등의 보도 내용을 종합해 AI 도구를 활용해 작성했습니다."
+        else:
+            source_txt = src["credit"] + (f"\n{src['url']}" if src.get("url") else "")
+            note = f"※ 이 기사는 {html.escape(src['credit'])} 자료를 바탕으로 AI 도구를 활용해 작성했습니다."
         paras = "".join(f"<p>{html.escape(p.strip())}</p>" for p in art["paragraphs"] if p.strip())
-        paras += ('<p class="ai-note" style="font-size:14px;color:#888">'
-                  f"※ 이 기사는 {html.escape(src['dept'])} 보도자료를 바탕으로 AI 도구를 활용해 작성했습니다.</p>")
-        img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"),
-                                                  url, art.get("summary", ""))
+        paras += f'<p class="ai-note" style="font-size:14px;color:#888">{note}</p>'
+
+        if src["kind"] == "trend":  # 다른 언론사 사진은 절대 쓰지 않음
+            data = ai_image(art["title"], art.get("summary", ""))
+            img_url = store_image(data) if data else None
+            img_cap, img_ai = ("AI 생성 이미지", True) if img_url else ("", False)
+        else:
+            img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], src.get("html", ""),
+                                                      src.get("url", "") if src["kind"] == "press" else "",
+                                                      art.get("summary", ""), src["limit_key"] == "stage")
+            if img_url and not img_ai and src.get("photo_caption"):
+                img_cap = src["photo_caption"]
         if not img_url:
-            log("  → 이미지가 없어 이 기사는 제외 (올리지 않음)")
-            done.append(sid)
+            log("  → 이미지가 없어 제외")
+            done.append(src["sid"])
             save_state(done)
             continue
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
-                "status": status, "categories": [cat_id(art.get("category"))],
+                "status": "publish" if MODE == "run" else "draft",
+                "categories": [cat_id(art.get("category") or src.get("hint"))],
                 "tags": tag_ids(art.get("tags", [])),
                 "meta": {"pn_source": source_txt, "pn_image_url": img_url, "pn_image_caption": img_cap,
                          "pn_ai_image": "1" if img_ai else ""}}
         try:
             res = wp("POST", "posts", json=post)
-            log(f"  ✅ {'발행' if status == 'publish' else '임시글'}: {res.get('link')}")
-            done.append(sid)
+            log(f"  ✅ {'발행' if post['status'] == 'publish' else '임시글'}: {res.get('link')}")
+            done.append(src["sid"])
+            used[lk] = used.get(lk, 0) + 1
             posted += 1
         except Exception as e:
-            log("  ❌ 올리기 실패:", mask(str(e)))
+            log("  ❌ 올리기 실패:", mask(str(e))[:200])
         save_state(done)
-        time.sleep(5)
+        time.sleep(3)
     save_state(done)
-    log(f"끝. 이번에 올린 기사 {posted}건")
+    log(f"끝. 이번에 올린 기사 {posted}건 / 출처별 {used}")
 
 
 if __name__ == "__main__":
