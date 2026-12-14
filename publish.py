@@ -406,6 +406,39 @@ def to_text(h):
 
 
 # ---------------------------------------------------------------- Gemini
+FALLBACK_MODELS = []
+
+
+def gemini_json(model, body):
+    """Gemini 호출: 응답 지연·서버 과부하면 기다렸다 재시도, 그래도 안 되면 다른 flash 모델로"""
+    last = ""
+    for m in [model] + [x for x in FALLBACK_MODELS if x != model]:
+        for attempt in range(3):
+            try:
+                r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                                  params={"key": GEMINI_KEY}, json=body, timeout=(15, 120))
+            except requests.RequestException as e:
+                last = f"{m}: 응답 지연 ({type(e).__name__})"
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code == 429 or r.status_code >= 500:
+                last = f"{m}: {r.status_code}"
+                time.sleep(20 * (attempt + 1))
+                continue
+            if r.status_code != 200:
+                raise RuntimeError(mask(f"Gemini 오류 {r.status_code}: {r.text[:300]}"))
+            try:
+                text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+                if m != model:
+                    log(f"  (예비 모델 {m} 사용)")
+                return json.loads(text)
+            except Exception as e:
+                raise RuntimeError(f"Gemini 응답을 읽지 못함: {e}")
+        log(f"  [Gemini] {m} 응답 없음 → 다음 모델 시도")
+    raise RuntimeError(f"Gemini 호출 실패 ({last})")
+
+
 def pick_model():
     if GEMINI_MODEL:
         return GEMINI_MODEL
@@ -425,6 +458,7 @@ def pick_model():
         return float(m.group(1)) if m else 0
 
     flash.sort(key=lambda n: (ver(n), "latest" not in n), reverse=True)
+    FALLBACK_MODELS[:] = flash[1:4]
     return flash[0]
 
 
@@ -459,21 +493,7 @@ def write_article(model, src):
     prompt = PROMPT.format(cats="\n".join(f"- {k}: {v}" for k, v in CATEGORIES.items()), **src)
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
-    for attempt in range(3):
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                          params={"key": GEMINI_KEY}, json=body, timeout=180)
-        if r.status_code == 429 or r.status_code >= 500:
-            time.sleep(20 * (attempt + 1))
-            continue
-        if r.status_code != 200:
-            raise RuntimeError(mask(f"Gemini 오류 {r.status_code}: {r.text[:300]}"))
-        try:
-            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-            text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
-            return json.loads(text)
-        except Exception as e:
-            raise RuntimeError(f"Gemini 응답을 읽지 못함: {e}")
-    raise RuntimeError("Gemini 호출 한도 초과(잠시 후 다시)")
+    return gemini_json(model, body)
 
 
 # ---------------------------------------------------------------- 검증
@@ -561,7 +581,14 @@ def records(text):
             elif isinstance(o, list):
                 for v in o:
                     walk(v)
-        walk(json.loads(text))
+        try:
+            data = json.loads(text, strict=False)
+        except ValueError:
+            fixed = re.sub(r",\s*([}\]])", r"\1", text)          # 끝에 남은 쉼표
+            fixed = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", fixed)  # 깨진 제어문자
+            fixed = re.sub(r'(?<=[:\[,])\s*(?=[,\]}])', ' null', fixed)  # 빈 값
+            data = json.loads(fixed, strict=False)
+        walk(data)
         return out
     root = ET.fromstring(text)
     for el in root.iter():
@@ -659,7 +686,8 @@ def src_ministries():
     OPS = {"재정경제부": ("", "/list", "/getList", "/briefList", "/getBriefList", "/brief", "/getBrief"),
            "과학기술정보통신부": ("/pressReleaseList",),
            "중소벤처기업부": ("", "/getPressList", "/getMssPressList", "/pressList", "/mssPressList", "/getList",
-                       "/list", "/getPressReleaseList", "/getMssPressService")}
+                       "/list", "/getPressReleaseList", "/getMssPressService", "/getPressList_v2", "/getMssPressList_v2",
+                       "/getPressReleaseList_v2", "/mssPressService_v2", "/getPressInfoList", "/getBoardList")}
     for name, url, params in jobs:
         try:
             got = _ministry(name, url, params, ops=OPS[name])
@@ -671,7 +699,8 @@ def src_ministries():
         got = _ministry("외교부", "https://apis.data.go.kr/1262000/pressRlsService1",
                         {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "returnType": "JSON"}, "mofa",
                         ops=("", "/getPressRlsList", "/pressRlsList", "/getPressRlsService1", "/getList", "/list",
-                             "/getPressReleaseList", "/pressRlsService"))
+                             "/getPressReleaseList", "/pressRlsService", "/getPressRlsList1", "/getPressRlsInfoList",
+                             "/getPressRlsService", "/getpressRlsList", "/getPressRlsList2"))
         for g in got:
             g["hint"] = "world"
         log(f"[외교부] {len(got)}건")
@@ -848,18 +877,7 @@ def write_any(model, src):
     prompt = tmpl.format(cats=cats, title=src["title"], dept=src["dept"], body=src["body"][:9000])
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
-    for attempt in range(3):
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                          params={"key": GEMINI_KEY}, json=body, timeout=180)
-        if r.status_code == 429 or r.status_code >= 500:
-            time.sleep(20 * (attempt + 1))
-            continue
-        if r.status_code != 200:
-            raise RuntimeError(mask(f"Gemini 오류 {r.status_code}: {r.text[:300]}"))
-        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
-        return json.loads(text)
-    raise RuntimeError("Gemini 호출 한도 초과")
+    return gemini_json(model, body)
 
 
 def check(art, src):
