@@ -226,32 +226,63 @@ def make_card(title, dept):
     return buf.getvalue()
 
 
-def upload_bytes(data, caption, alt):
-    name = f"pn-{int(time.time() * 1000)}.jpg"
-    media = wp("POST", "media", data=data, headers={
-        "Content-Type": "image/jpeg", "Content-Disposition": f'attachment; filename="{name}"'})
-    wp("POST", f"media/{media['id']}", json={"caption": caption, "alt_text": alt})
-    return media["id"]
+IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
+REPO = os.environ.get("GITHUB_REPOSITORY", "")
+
+
+def store_image(data):
+    """대표 이미지를 이 저장소(공개)의 images 폴더에 올리고, jsDelivr 주소를 돌려줌.
+    가비아 서버에는 이미지를 올리지 않음 (서버 보안장치가 이미지 업로드를 막기 때문)"""
+    import subprocess
+    if not REPO:
+        raise RuntimeError("GITHUB_REPOSITORY 없음 (GitHub Actions에서만 동작)")
+    now = datetime.now(KST)
+    rel = f"images/{now:%Y/%m}/pn-{int(time.time() * 1000)}.jpg"
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+    cwd = os.path.dirname(os.path.abspath(__file__))
+    run = lambda *a: subprocess.run(a, cwd=cwd, check=True, capture_output=True, text=True)
+    run("git", "add", rel)
+    run("git", "commit", "-q", "-m", f"이미지 {os.path.basename(rel)}")
+    for _ in range(3):
+        try:
+            run("git", "push", "-q")
+            break
+        except subprocess.CalledProcessError:
+            run("git", "pull", "-q", "--rebase")
+    else:
+        raise RuntimeError("이미지 저장소에 올리기 실패")
+    url = f"https://cdn.jsdelivr.net/gh/{REPO}@main/{rel}"
+    for _ in range(6):  # CDN에서 열리는지 확인
+        try:
+            if requests.head(url, timeout=20).status_code == 200:
+                break
+        except Exception:
+            pass
+        time.sleep(5)
+    return url
 
 
 def featured_image(title, dept, contents_html, page_url):
-    """대표 이미지는 반드시 붙인다: 보도자료 사진 -> 원문 대표사진 -> 기사 카드"""
+    """대표 이미지는 반드시 붙인다: 보도자료 사진 -> 원문 대표사진 -> 기사 카드. (주소, 설명) 반환"""
     for u in image_candidates(contents_html, page_url):
         data = fetch_photo(u)
         if data:
             try:
-                mid = upload_bytes(data, f"사진={dept} 제공(대한민국 정책브리핑)", title)
+                url = store_image(data)
                 log("  사진: 보도자료 사진 사용")
-                return mid
+                return url, f"사진={dept} 제공(대한민국 정책브리핑)"
             except Exception as e:
-                log("  사진 올리기 실패:", mask(str(e))[:150])
+                log("  사진 저장 실패:", mask(str(e))[:150])
     try:
-        mid = upload_bytes(make_card(title, dept), "", title)
+        url = store_image(make_card(title, dept))
         log("  사진: 보도자료 사진이 없어 기사 카드 이미지 사용")
-        return mid
+        return url, ""
     except Exception as e:
         log("  ❌ 카드 이미지도 실패:", mask(str(e))[:150])
-        return None
+        return None, ""
 
 
 def backfill_images():
@@ -263,16 +294,16 @@ def backfill_images():
         return
     for p in posts:
         raw = p.get("content", {}).get("raw", "")
-        if p.get("featured_media") or "ai-note" not in raw:
+        if p.get("featured_media") or (p.get("meta") or {}).get("pn_image_url") or "ai-note" not in raw:
             continue
         src = (p.get("meta") or {}).get("pn_source", "")
         m = re.search(r"https?://\S+", src)
         dept = re.sub(r"\s*보도자료.*$", "", src.split("\n")[0]).strip() or "정부"
         title = html.unescape(p.get("title", {}).get("raw", "") or p.get("title", {}).get("rendered", ""))
         log(f"▶ 이미지 보충: {title[:50]}")
-        mid = featured_image(title, dept, "", m.group(0) if m else "")
-        if mid:
-            wp("POST", f"posts/{p['id']}", json={"featured_media": mid})
+        img, cap = featured_image(title, dept, "", m.group(0) if m else "")
+        if img:
+            wp("POST", f"posts/{p['id']}", json={"meta": {"pn_image_url": img, "pn_image_caption": cap}})
 
 
 # ---------------------------------------------------------------- 보도자료
@@ -521,12 +552,14 @@ def main():
         paras = "".join(f"<p>{html.escape(p.strip())}</p>" for p in art["paragraphs"] if p.strip())
         paras += ('<p class="ai-note" style="font-size:14px;color:#888">'
                   f"※ 이 기사는 {html.escape(src['dept'])} 보도자료를 바탕으로 AI 도구를 활용해 작성했습니다.</p>")
-        media_id = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"), url)
+        img_url, img_cap = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"), url)
+        if not img_url and status == "publish":
+            status = "draft"
+            log("  ⚠ 대표 이미지를 못 붙여서 임시글로 둠 (사진 없는 기사는 발행하지 않음)")
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
                 "status": status, "categories": [cat_id(art.get("category"))],
-                "tags": tag_ids(art.get("tags", [])), "meta": {"pn_source": source_txt}}
-        if media_id:
-            post["featured_media"] = media_id
+                "tags": tag_ids(art.get("tags", [])),
+                "meta": {"pn_source": source_txt, "pn_image_url": img_url or "", "pn_image_caption": img_cap}}
         try:
             res = wp("POST", "posts", json=post)
             log(f"  ✅ {'발행' if status == 'publish' else '임시글'}: {res.get('link')}")
