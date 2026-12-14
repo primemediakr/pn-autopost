@@ -409,21 +409,31 @@ def to_text(h):
 FALLBACK_MODELS = []
 
 
+GEMINI_FAILS = [0]
+
+
 def gemini_json(model, body):
-    """Gemini 호출: 응답 지연·서버 과부하면 기다렸다 재시도, 그래도 안 되면 다른 flash 모델로"""
+    """Gemini 호출: 빠르게 포기하고 다음 모델로. 생각(thinking)은 최소로 해서 응답 속도 확보"""
+    if GEMINI_FAILS[0] >= 2:
+        raise RuntimeError("Gemini가 계속 응답하지 않아 이번 실행은 여기서 멈춤 (다음 실행 때 다시)")
     last = ""
-    for m in [model] + [x for x in FALLBACK_MODELS if x != model]:
-        for attempt in range(3):
+    for m in [model] + [x for x in FALLBACK_MODELS if x != model][:2]:
+        b = json.loads(json.dumps(body))
+        b.setdefault("generationConfig", {})["thinkingConfig"] = {"thinkingBudget": 0} if "2." in m else {"thinkingLevel": "low"}
+        for attempt in range(2):
             try:
                 r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                                  params={"key": GEMINI_KEY}, json=body, timeout=(15, 120))
+                                  params={"key": GEMINI_KEY}, json=b, timeout=(15, 75))
             except requests.RequestException as e:
                 last = f"{m}: 응답 지연 ({type(e).__name__})"
-                time.sleep(10 * (attempt + 1))
+                time.sleep(5)
+                continue
+            if r.status_code == 400 and "thinking" in r.text.lower():
+                b["generationConfig"].pop("thinkingConfig", None)   # 이 모델이 설정을 모르면 빼고 다시
                 continue
             if r.status_code == 429 or r.status_code >= 500:
                 last = f"{m}: {r.status_code}"
-                time.sleep(20 * (attempt + 1))
+                time.sleep(15 * (attempt + 1))
                 continue
             if r.status_code != 200:
                 raise RuntimeError(mask(f"Gemini 오류 {r.status_code}: {r.text[:300]}"))
@@ -432,10 +442,12 @@ def gemini_json(model, body):
                 text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
                 if m != model:
                     log(f"  (예비 모델 {m} 사용)")
+                GEMINI_FAILS[0] = 0
                 return json.loads(text)
             except Exception as e:
                 raise RuntimeError(f"Gemini 응답을 읽지 못함: {e}")
         log(f"  [Gemini] {m} 응답 없음 → 다음 모델 시도")
+    GEMINI_FAILS[0] += 1
     raise RuntimeError(f"Gemini 호출 실패 ({last})")
 
 
@@ -1032,6 +1044,9 @@ def main():
             art = write_any(model, src)
         except Exception as e:
             log("  기사 작성 실패:", mask(str(e))[:200])
+            if GEMINI_FAILS[0] >= 2:
+                log("  → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)")
+                break
             continue
         problems = check(art, src)
         dup = is_dup(art.get("title", ""), recent) if src["kind"] != "data" else None
