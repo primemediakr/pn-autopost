@@ -148,7 +148,15 @@ def image_candidates(contents_html, page_url):
         cands.append(_abs(m, page_url))
     if page_url:
         try:
-            r = requests.get(page_url, headers={"User-Agent": UA}, timeout=30)
+            r = None
+            for attempt in range(3):  # 정책브리핑이 가끔 연결을 끊어서 재시도
+                try:
+                    r = requests.get(page_url, headers={"User-Agent": UA}, timeout=30)
+                    break
+                except Exception:
+                    if attempt == 2:
+                        raise
+                    time.sleep(5)
             for m in re.findall(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', r.text, flags=re.I):
                 cands.append(_abs(m, page_url))
             for m in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', r.text, flags=re.I):
@@ -184,46 +192,6 @@ def fetch_photo(url):
         return buf.getvalue()
     except Exception:
         return None
-
-
-def make_card(title, dept):
-    """사진이 하나도 없을 때 쓰는 프라임뉴스코리아 기사 카드 이미지 (1200x750)"""
-    from io import BytesIO
-    from PIL import Image, ImageDraw, ImageFont
-    W, H = 1200, 750
-    im = Image.new("RGB", (W, H), (17, 17, 17))
-    d = ImageDraw.Draw(im)
-    try:
-        fb = lambda n: ImageFont.truetype(FONT_BOLD, n)
-        fr = lambda n: ImageFont.truetype(FONT_REG, n)
-        fb(10)
-    except Exception:
-        fb = fr = lambda n: ImageFont.load_default()
-    d.rectangle([0, 0, W, 10], fill=(228, 0, 43))
-    d.rounded_rectangle([70, 70, 150, 150], radius=14, fill=(255, 255, 255))
-    d.text((110, 110), "PN", font=fb(38), fill=(17, 17, 17), anchor="mm")
-    d.text((172, 88), "프라임뉴스코리아", font=fb(30), fill=(255, 255, 255))
-    d.text((172, 128), dept, font=fr(24), fill=(170, 170, 170))
-    lines, cur = [], ""
-    for ch in title:
-        if d.textlength(cur + ch, font=fb(58)) > W - 160:
-            cut = cur.rfind(" ")
-            if cut > len(cur) * 0.5:
-                lines.append(cur[:cut]); cur = cur[cut + 1:] + ch
-            else:
-                lines.append(cur); cur = ch
-        else:
-            cur += ch
-    lines.append(cur)
-    lines = lines[:4]
-    y = H - 110 - len(lines) * 76
-    for ln in lines:
-        d.text((80, y), ln.strip(), font=fb(58), fill=(255, 255, 255))
-        y += 76
-    d.text((80, H - 80), "pnews.co.kr", font=fr(24), fill=(140, 140, 140))
-    buf = BytesIO()
-    im.save(buf, "JPEG", quality=90)
-    return buf.getvalue()
 
 
 IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
@@ -265,24 +233,89 @@ def store_image(data):
     return url
 
 
-def featured_image(title, dept, contents_html, page_url):
-    """대표 이미지는 반드시 붙인다: 보도자료 사진 -> 원문 대표사진 -> 기사 카드. (주소, 설명) 반환"""
+def ai_image(title, summary):
+    """보도자료 사진이 없을 때 Gemini로 기사 대표 이미지를 생성 (사이트에 'AI 생성 이미지'로 표시됨)"""
+    from io import BytesIO
+    from PIL import Image
+    try:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                         params={"key": GEMINI_KEY, "pageSize": 200}, timeout=60)
+        names = [m["name"].split("/")[-1] for m in r.json().get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", []) and "image" in m["name"]
+                 and "flash" in m["name"]]
+    except Exception:
+        names = []
+    if not names:
+        log("  AI 이미지 모델 없음")
+        return None
+    names.sort(reverse=True)
+    prompt = ("뉴스 기사 대표 이미지. 실제 보도사진처럼 자연스러운 사진 스타일, 가로형 16:9.\n"
+              f"기사 제목: {title}\n요약: {summary}\n"
+              "규칙: 기사 주제를 상징하는 장면이나 사물. 실존 인물·정치인 얼굴 금지, 사람은 뒷모습이나 멀리. "
+              "글자·숫자·로고·브랜드·국기 문양 넣지 않기. 과장되거나 자극적인 연출 금지.")
+    for model in names[:2]:
+        try:
+            res = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                params={"key": GEMINI_KEY}, timeout=180,
+                                json={"contents": [{"parts": [{"text": prompt}]}],
+                                      "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}})
+            if res.status_code != 200:
+                log(f"  AI 이미지 실패({model}) {res.status_code}: {mask(res.text)[:150]}")
+                continue
+            for part in res.json()["candidates"][0]["content"]["parts"]:
+                inline = part.get("inlineData") or part.get("inline_data")
+                if inline and inline.get("data"):
+                    im = Image.open(BytesIO(base64.b64decode(inline["data"]))).convert("RGB")
+                    w, h = im.size
+                    if h > w * 0.62:  # 가로형으로 자르기
+                        nh = int(w * 0.5625); top = (h - nh) // 2
+                        im = im.crop((0, top, w, top + nh))
+                    if im.size[0] > 1600:
+                        im = im.resize((1600, int(im.size[1] * 1600 / im.size[0])))
+                    buf = BytesIO(); im.save(buf, "JPEG", quality=88)
+                    return buf.getvalue()
+        except Exception as e:
+            log(f"  AI 이미지 오류({model}):", mask(str(e))[:150])
+    return None
+
+
+def featured_image(title, dept, contents_html, page_url, summary=""):
+    """대표 이미지: 보도자료 사진 -> 없으면 AI 생성 이미지(표시) -> 그래도 없으면 None(기사 제외).
+    반환: (주소, 사진 설명, AI 여부)"""
     for u in image_candidates(contents_html, page_url):
         data = fetch_photo(u)
         if data:
             try:
                 url = store_image(data)
                 log("  사진: 보도자료 사진 사용")
-                return url, f"사진={dept} 제공(대한민국 정책브리핑)"
+                return url, f"사진={dept} 제공(대한민국 정책브리핑)", False
             except Exception as e:
                 log("  사진 저장 실패:", mask(str(e))[:150])
+    data = ai_image(title, summary)
+    if data:
+        try:
+            url = store_image(data)
+            log("  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)")
+            return url, "AI 생성 이미지", True
+        except Exception as e:
+            log("  AI 이미지 저장 실패:", mask(str(e))[:150])
+    log("  ⚠ 쓸 수 있는 이미지가 없음")
+    return None, "", False
+
+
+def is_card(url):
+    """예전에 붙은 텍스트 카드 이미지인지 (1200x750, 위쪽 빨간 띠 + 검은 바탕)"""
     try:
-        url = store_image(make_card(title, dept))
-        log("  사진: 보도자료 사진이 없어 기사 카드 이미지 사용")
-        return url, ""
-    except Exception as e:
-        log("  ❌ 카드 이미지도 실패:", mask(str(e))[:150])
-        return None, ""
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(BytesIO(requests.get(url, timeout=30).content)).convert("RGB")
+        if im.size != (1200, 750):
+            return False
+        r, g, b = im.getpixel((600, 4))
+        r2, g2, b2 = im.getpixel((600, 300))
+        return r > 180 and g < 60 and b < 90 and max(r2, g2, b2) < 40
+    except Exception:
+        return False
 
 
 def backfill_images():
@@ -294,16 +327,24 @@ def backfill_images():
         return
     for p in posts:
         raw = p.get("content", {}).get("raw", "")
-        if p.get("featured_media") or (p.get("meta") or {}).get("pn_image_url") or "ai-note" not in raw:
+        cur = (p.get("meta") or {}).get("pn_image_url", "")
+        if p.get("featured_media") or "ai-note" not in raw:
+            continue
+        if cur and not is_card(cur):
             continue
         src = (p.get("meta") or {}).get("pn_source", "")
         m = re.search(r"https?://\S+", src)
         dept = re.sub(r"\s*보도자료.*$", "", src.split("\n")[0]).strip() or "정부"
         title = html.unescape(p.get("title", {}).get("raw", "") or p.get("title", {}).get("rendered", ""))
         log(f"▶ 이미지 보충: {title[:50]}")
-        img, cap = featured_image(title, dept, "", m.group(0) if m else "")
+        summary = html.unescape(re.sub("<[^>]+>", "", (p.get("excerpt") or {}).get("raw", "")))
+        img, cap, is_ai = featured_image(title, dept, "", m.group(0) if m else "", summary)
         if img:
-            wp("POST", f"posts/{p['id']}", json={"meta": {"pn_image_url": img, "pn_image_caption": cap}})
+            wp("POST", f"posts/{p['id']}", json={"meta": {"pn_image_url": img, "pn_image_caption": cap,
+                                                           "pn_ai_image": "1" if is_ai else ""}})
+        elif p.get("status") == "publish":
+            wp("POST", f"posts/{p['id']}", json={"status": "draft", "meta": {"pn_image_url": ""}})
+            log("  → 이미지를 못 구해 비공개(임시글)로 내림")
 
 
 # ---------------------------------------------------------------- 보도자료
@@ -552,14 +593,18 @@ def main():
         paras = "".join(f"<p>{html.escape(p.strip())}</p>" for p in art["paragraphs"] if p.strip())
         paras += ('<p class="ai-note" style="font-size:14px;color:#888">'
                   f"※ 이 기사는 {html.escape(src['dept'])} 보도자료를 바탕으로 AI 도구를 활용해 작성했습니다.</p>")
-        img_url, img_cap = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"), url)
-        if not img_url and status == "publish":
-            status = "draft"
-            log("  ⚠ 대표 이미지를 못 붙여서 임시글로 둠 (사진 없는 기사는 발행하지 않음)")
+        img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"),
+                                                  url, art.get("summary", ""))
+        if not img_url:
+            log("  → 이미지가 없어 이 기사는 제외 (올리지 않음)")
+            done.append(sid)
+            save_state(done)
+            continue
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
                 "status": status, "categories": [cat_id(art.get("category"))],
                 "tags": tag_ids(art.get("tags", [])),
-                "meta": {"pn_source": source_txt, "pn_image_url": img_url or "", "pn_image_caption": img_cap}}
+                "meta": {"pn_source": source_txt, "pn_image_url": img_url, "pn_image_caption": img_cap,
+                         "pn_ai_image": "1" if img_ai else ""}}
         try:
             res = wp("POST", "posts", json=post)
             log(f"  ✅ {'발행' if status == 'publish' else '임시글'}: {res.get('link')}")
