@@ -607,10 +607,24 @@ def src_policy():
     return out
 
 
-def _ministry(name, url, params, limit_key="ministry"):
-    r = http_get(url, params=params)
-    if r.status_code != 200:
-        raise RuntimeError(mask(f"{name} API 오류 {r.status_code}: {r.text[:200]}"))
+def probe(name, base, ops, params):
+    """API 설명서에 호출 경로가 안 나와 있어서, 흔한 경로를 차례로 시도해 맞는 것을 찾음"""
+    last = ""
+    for op in ops:
+        try:
+            r = http_get(base + op, params=params, tries=1)
+        except Exception as e:
+            last = str(e)
+            continue
+        if r.status_code == 200 and "NO_OPENAPI_SERVICE_ERROR" not in r.text and "SERVICE ERROR" not in r.text[:300]:
+            log(f"  [{name}] 호출 경로 확인: {base + op}")
+            return r
+        last = f"{r.status_code} {r.text[:120]}"
+    raise RuntimeError(mask(f"{name} 호출 경로를 찾지 못함 (마지막 응답: {last})"))
+
+
+def _ministry(name, url, params, limit_key="ministry", ops=("",)):
+    r = probe(name, url, ops, params)
     out = []
     for it in records(r.text):
         title = get(it, "title", "subject", "sj", "nttSj")
@@ -642,16 +656,22 @@ def src_ministries():
          {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 15,
           "startDate": y.strftime("%Y-%m-%d"), "endDate": today.strftime("%Y-%m-%d")}),
     ]
+    OPS = {"재정경제부": ("", "/list", "/getList", "/briefList", "/getBriefList", "/brief", "/getBrief"),
+           "과학기술정보통신부": ("/pressReleaseList",),
+           "중소벤처기업부": ("", "/getPressList", "/getMssPressList", "/pressList", "/mssPressList", "/getList",
+                       "/list", "/getPressReleaseList", "/getMssPressService")}
     for name, url, params in jobs:
         try:
-            got = _ministry(name, url, params)
+            got = _ministry(name, url, params, ops=OPS[name])
             log(f"[{name}] {len(got)}건")
             out += got
         except Exception as e:
             log(f"  [{name}] 받기 실패:", mask(str(e))[:200])
     try:
         got = _ministry("외교부", "https://apis.data.go.kr/1262000/pressRlsService1",
-                        {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "returnType": "JSON"}, "mofa")
+                        {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "returnType": "JSON"}, "mofa",
+                        ops=("", "/getPressRlsList", "/pressRlsList", "/getPressRlsService1", "/getList", "/list",
+                             "/getPressReleaseList", "/pressRlsService"))
         for g in got:
             g["hint"] = "world"
         log(f"[외교부] {len(got)}건")
@@ -711,16 +731,22 @@ def src_stage():
     if not KOPIS_KEY or datetime.now(KST).weekday() != 0:  # 매주 월요일, 지난주 예매 순위
         return []
     end = datetime.now(KST) - timedelta(days=1)
-    r = http_get("http://www.kopis.or.kr/openApi/restful/boxoffice",
-                 params={"service": KOPIS_KEY, "ststype": "week", "date": end.strftime("%Y%m%d")})
-    rows = records(r.text)[:10]
+    start = end - timedelta(days=6)
+    rows = []
+    for extra in ({}, {"ststype": "week"}, {"ststype": "day"}):
+        r = http_get("http://www.kopis.or.kr/openApi/restful/boxoffice",
+                     params=dict({"service": KOPIS_KEY, "stdate": start.strftime("%Y%m%d"),
+                                  "eddate": end.strftime("%Y%m%d")}, **extra))
+        rows = records(r.text)[:10]
+        if rows:
+            break
     if not rows:
         log("  [KOPIS] 결과 없음:", r.text[:150])
         return []
     lines = [f"{get(x,'rnum')}위 {get(x,'prfnm')} | 장르 {get(x,'cate')} | 공연기간 {get(x,'prfpd')} | "
              f"공연장 {get(x,'prfplcnm')} | 지역 {get(x,'area')}" for x in rows]
     poster = _abs(get(rows[0], "poster"), "http://www.kopis.or.kr")
-    body = f"공연예술통합전산망(KOPIS) 주간 예매 순위 ({end:%Y년 %m월 %d일}까지 1주)\n" + "\n".join(lines)
+    body = f"공연예술통합전산망(KOPIS) 예매 순위 ({start:%Y년 %m월 %d일}~{end:%m월 %d일})\n" + "\n".join(lines)
     return [{"sid": f"stage:{end:%Y%m%d}", "kind": "data", "dept": "공연예술통합전산망(KOPIS)",
              "title": "주간 공연 예매 순위", "subtitle": "", "date": end.strftime("%Y%m%d"), "body": body,
              "url": "https://www.kopis.or.kr", "html": f'<img src="{poster}">' if poster else "",
