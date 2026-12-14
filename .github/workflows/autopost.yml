@@ -1,0 +1,55 @@
+name: 자동 발행
+
+on:
+  schedule:
+    # 한국 시간 07:17부터 21:17까지 2시간마다 (UTC 기준 표기)
+    - cron: "17 22,0,2,4,6,8,10,12 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test=연결 점검 / draft=임시글로만 / run=발행"
+        required: true
+        default: "test"
+        type: choice
+        options: [test, draft, run]
+      max_posts:
+        description: "이번에 올릴 최대 기사 수"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 기사 만들기·올리기
+        env:
+          MODE: ${{ github.event_name == 'schedule' && vars.SCHEDULE_MODE || inputs.mode }}
+          MAX_POSTS: ${{ inputs.max_posts || '3' }}
+          WP_URL: https://pnews.co.kr
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          if [ -z "$MODE" ]; then echo "자동 실행이 꺼져 있습니다 (변수 SCHEDULE_MODE 없음)"; exit 0; fi
+          python publish.py
+      - name: 발행 기록 저장
+        if: always()
+        run: |
+          git config user.name "pn-autopost"
+          git config user.email "actions@users.noreply.github.com"
+          git add state/published.json
+          git diff --cached --quiet || (git commit -m "발행 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && git push)
