@@ -123,23 +123,156 @@ def tag_ids(names):
     return ids
 
 
-def upload_image(url, caption):
+# ---------------------------------------------------------------- 대표 이미지
+FONT_BOLD = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+FONT_REG = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+BAD_IMG = ("logo", "og_", "ogimg", "og-img", "default", "noimg", "no_img", "blank", "icon", "banner", "btn_")
+
+
+def _abs(url, base):
+    if not url:
+        return ""
+    url = html.unescape(url.strip())
+    if url.startswith("//"):
+        return "https:" + url
+    if url.startswith("/"):
+        m = re.match(r"https?://[^/]+", base or "https://www.korea.kr")
+        return (m.group(0) if m else "https://www.korea.kr") + url
+    return url if url.startswith("http") else ""
+
+
+def image_candidates(contents_html, page_url):
+    """보도자료 본문 속 사진 -> 원문 페이지 대표사진(og:image) 순서로 후보 목록"""
+    cands = []
+    for m in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', contents_html or "", flags=re.I):
+        cands.append(_abs(m, page_url))
+    if page_url:
+        try:
+            r = requests.get(page_url, headers={"User-Agent": UA}, timeout=30)
+            for m in re.findall(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', r.text, flags=re.I):
+                cands.append(_abs(m, page_url))
+            for m in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', r.text, flags=re.I):
+                u = _abs(m, page_url)
+                if "/newsWeb/resources/attaches" in u or "/upload/" in u or "attach" in u.lower():
+                    cands.append(u)
+        except Exception as e:
+            log("  원문 페이지 읽기 실패:", str(e)[:100])
+    out = []
+    for u in cands:
+        if u and u not in out and not any(b in u.lower() for b in BAD_IMG):
+            out.append(u)
+    return out[:6]
+
+
+def fetch_photo(url):
+    """쓸 만한 사진이면 (바이트, 타입) 반환. 너무 작거나 세로로 긴 이미지·표 이미지는 거름"""
     try:
-        r = requests.get(url, headers={"User-Agent": UA}, timeout=60)
-        if r.status_code != 200 or len(r.content) < 5000:
+        from io import BytesIO
+        from PIL import Image
+        r = requests.get(url, headers={"User-Agent": UA}, timeout=40)
+        if r.status_code != 200 or len(r.content) < 15000:
             return None
-        ctype = r.headers.get("Content-Type", "image/jpeg").split(";")[0]
-        if not ctype.startswith("image/"):
+        im = Image.open(BytesIO(r.content))
+        w, h = im.size
+        if w < 500 or h < 280 or h > w * 1.3:
             return None
-        ext = {"image/png": "png", "image/gif": "gif", "image/webp": "webp"}.get(ctype, "jpg")
-        name = f"pn-{int(time.time())}.{ext}"
-        media = wp("POST", "media", data=r.content, headers={
-            "Content-Type": ctype, "Content-Disposition": f'attachment; filename="{name}"'})
-        wp("POST", f"media/{media['id']}", json={"caption": caption, "alt_text": caption})
-        return media["id"]
-    except Exception as e:  # 이미지는 없어도 기사는 올림
-        log("  이미지 올리기 실패(기사는 계속):", mask(str(e))[:200])
+        im = im.convert("RGB")
+        if w > 1600:
+            im = im.resize((1600, int(h * 1600 / w)))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=88)
+        return buf.getvalue()
+    except Exception:
         return None
+
+
+def make_card(title, dept):
+    """사진이 하나도 없을 때 쓰는 프라임뉴스코리아 기사 카드 이미지 (1200x750)"""
+    from io import BytesIO
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1200, 750
+    im = Image.new("RGB", (W, H), (17, 17, 17))
+    d = ImageDraw.Draw(im)
+    try:
+        fb = lambda n: ImageFont.truetype(FONT_BOLD, n)
+        fr = lambda n: ImageFont.truetype(FONT_REG, n)
+        fb(10)
+    except Exception:
+        fb = fr = lambda n: ImageFont.load_default()
+    d.rectangle([0, 0, W, 10], fill=(228, 0, 43))
+    d.rounded_rectangle([70, 70, 150, 150], radius=14, fill=(255, 255, 255))
+    d.text((110, 110), "PN", font=fb(38), fill=(17, 17, 17), anchor="mm")
+    d.text((172, 88), "프라임뉴스코리아", font=fb(30), fill=(255, 255, 255))
+    d.text((172, 128), dept, font=fr(24), fill=(170, 170, 170))
+    lines, cur = [], ""
+    for ch in title:
+        if d.textlength(cur + ch, font=fb(58)) > W - 160:
+            cut = cur.rfind(" ")
+            if cut > len(cur) * 0.5:
+                lines.append(cur[:cut]); cur = cur[cut + 1:] + ch
+            else:
+                lines.append(cur); cur = ch
+        else:
+            cur += ch
+    lines.append(cur)
+    lines = lines[:4]
+    y = H - 110 - len(lines) * 76
+    for ln in lines:
+        d.text((80, y), ln.strip(), font=fb(58), fill=(255, 255, 255))
+        y += 76
+    d.text((80, H - 80), "pnews.co.kr", font=fr(24), fill=(140, 140, 140))
+    buf = BytesIO()
+    im.save(buf, "JPEG", quality=90)
+    return buf.getvalue()
+
+
+def upload_bytes(data, caption, alt):
+    name = f"pn-{int(time.time() * 1000)}.jpg"
+    media = wp("POST", "media", data=data, headers={
+        "Content-Type": "image/jpeg", "Content-Disposition": f'attachment; filename="{name}"'})
+    wp("POST", f"media/{media['id']}", json={"caption": caption, "alt_text": alt})
+    return media["id"]
+
+
+def featured_image(title, dept, contents_html, page_url):
+    """대표 이미지는 반드시 붙인다: 보도자료 사진 -> 원문 대표사진 -> 기사 카드"""
+    for u in image_candidates(contents_html, page_url):
+        data = fetch_photo(u)
+        if data:
+            try:
+                mid = upload_bytes(data, f"사진={dept} 제공(대한민국 정책브리핑)", title)
+                log("  사진: 보도자료 사진 사용")
+                return mid
+            except Exception as e:
+                log("  사진 올리기 실패:", mask(str(e))[:150])
+    try:
+        mid = upload_bytes(make_card(title, dept), "", title)
+        log("  사진: 보도자료 사진이 없어 기사 카드 이미지 사용")
+        return mid
+    except Exception as e:
+        log("  ❌ 카드 이미지도 실패:", mask(str(e))[:150])
+        return None
+
+
+def backfill_images():
+    """대표 이미지 없이 올라간 자동 기사에 이미지 채우기"""
+    try:
+        posts = wp("GET", "posts", params={"per_page": 30, "context": "edit", "status": "publish,draft"})
+    except Exception as e:
+        log("  (이미지 보충 건너뜀)", mask(str(e))[:120])
+        return
+    for p in posts:
+        raw = p.get("content", {}).get("raw", "")
+        if p.get("featured_media") or "ai-note" not in raw:
+            continue
+        src = (p.get("meta") or {}).get("pn_source", "")
+        m = re.search(r"https?://\S+", src)
+        dept = re.sub(r"\s*보도자료.*$", "", src.split("\n")[0]).strip() or "정부"
+        title = html.unescape(p.get("title", {}).get("raw", "") or p.get("title", {}).get("rendered", ""))
+        log(f"▶ 이미지 보충: {title[:50]}")
+        mid = featured_image(title, dept, "", m.group(0) if m else "")
+        if mid:
+            wp("POST", f"posts/{p['id']}", json={"featured_media": mid})
 
 
 # ---------------------------------------------------------------- 보도자료
@@ -347,6 +480,7 @@ def main():
         log("✅ 연결 점검 완료. 실제 발행은 MODE=draft 또는 run 으로 실행하세요.")
         return
 
+    backfill_images()
     done = load_state()
     # 보도자료(brief)가 있으면 우선, 없으면 공공누리 제1유형(출처표시·변경 허용) 정책뉴스만 사용
     briefs = [it for it in items if get(it, "GroupingCode").lower() == "brief"]
@@ -387,8 +521,7 @@ def main():
         paras = "".join(f"<p>{html.escape(p.strip())}</p>" for p in art["paragraphs"] if p.strip())
         paras += ('<p class="ai-note" style="font-size:14px;color:#888">'
                   f"※ 이 기사는 {html.escape(src['dept'])} 보도자료를 바탕으로 AI 도구를 활용해 작성했습니다.</p>")
-        img = get(it, "OriginalimgUrl", "ThumbnailUrl")
-        media_id = upload_image(img, f"사진={src['dept']} 제공") if img else None
+        media_id = featured_image(art["title"], src["dept"], get(it, "DataContents", "Contents"), url)
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
                 "status": status, "categories": [cat_id(art.get("category"))],
                 "tags": tag_ids(art.get("tags", [])), "meta": {"pn_source": source_txt}}
