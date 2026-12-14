@@ -72,8 +72,15 @@ def wp(method, path, **kw):
     auth = base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode()
     headers = kw.pop("headers", {})
     headers.update({"Authorization": f"Basic {auth}", "User-Agent": UA})
-    url = f"{WP_URL}/wp-json/wp/v2/{path.lstrip('/')}"
-    r = requests.request(method, url, headers=headers, timeout=60, allow_redirects=False, **kw)
+    # 고유주소 설정과 상관없이 동작하는 ?rest_route= 방식 (/wp-json/ 은 가비아에서 404로 돌려보냄)
+    path = path.lstrip("/")
+    q = ""
+    if "?" in path:
+        path, q = path.split("?", 1)
+    params = dict(kw.pop("params", {}) or {})
+    params["rest_route"] = f"/wp/v2/{path}"
+    url = f"{WP_URL}/"
+    r = requests.request(method, url, headers=headers, params=params, timeout=60, allow_redirects=False, **kw)
     if r.status_code in (301, 302, 303, 307, 308):
         loc = r.headers.get("Location", "")
         raise RuntimeError(f"워드프레스가 다른 주소로 돌려보냄 ({r.status_code} -> {loc}). "
@@ -166,6 +173,11 @@ def fetch_press():
         if kids and any(k.tag.lower() == "title" for k in kids):
             items.append({k.tag: (k.text or "") for k in kids})
     return items
+
+
+def is_type1(k):
+    k = (k or "").replace(" ", "").lower()
+    return k in ("1", "01", "type1", "kogl1", "제1유형", "1유형") or k.endswith("1유형") or k == "y"
 
 
 def to_text(h):
@@ -312,9 +324,13 @@ def main():
         for it in items:
             g = get(it, "GroupingCode") or "(없음)"
             groups[g] = groups.get(g, 0) + 1
-        log(f"[보도자료] {len(items)}건 받음. 구분별: {groups}")
-        if items:
-            log("  항목 이름:", ", ".join(items[0].keys()))
+        kogl = {}
+        for it in items:
+            k = get(it, "KoglType") or "(없음)"
+            kogl[k] = kogl.get(k, 0) + 1
+        log(f"[보도자료] {len(items)}건 받음. 구분별: {groups} / 공공누리 유형별: {kogl}")
+        for it in items[:5]:
+            log(f"  - [{get(it, 'MinisterCode')}] {get(it, 'Title')[:50]} (유형 {get(it, 'KoglType')}, 본문 {len(to_text(get(it, 'DataContents')))}자)")
     except Exception as e:
         ok = False
         items = []
@@ -332,7 +348,11 @@ def main():
         return
 
     done = load_state()
-    briefs = [it for it in items if get(it, "GroupingCode").lower() == "brief"] or items
+    # 보도자료(brief)가 있으면 우선, 없으면 공공누리 제1유형(출처표시·변경 허용) 정책뉴스만 사용
+    briefs = [it for it in items if get(it, "GroupingCode").lower() == "brief"]
+    if not briefs:
+        briefs = [it for it in items if is_type1(get(it, "KoglType"))]
+    log(f"[선별] 기사화 대상 {len(briefs)}건 (나머지는 이용 조건 확인 불가로 제외)")
     briefs.sort(key=lambda it: get(it, "ApproveDate", "ModifyDate"), reverse=True)
     posted = 0
     for it in briefs:
