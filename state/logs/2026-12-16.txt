@@ -59,3 +59,39 @@
   ✅ 예약(02:44): https://pnews.co.kr/?p=126
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 3건 / 출처별 {'weather': 1, 'trend': 2}
+
+===== 03:45 실행 =====
+모드: run / 2026-12-16 03:37 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 1건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 15건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 3건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (movie) 영화진흥위원회 | 20261215 일별 박스오피스
+  사진: 원문 사진이 없어 자료사진 사용 (movie theater cinema screen)
+  ✅ 발행: https://pnews.co.kr/?p=129
+▶ (trend) 조선일보·스포츠경향·SBS 뉴스 | 아틀레티코 마드리드
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.6-flash 사용, 이번 실행은 계속 이 모델로)
+  사진: 위키미디어 공용 인물 사진 (이강인, Q16174734, CC BY-SA 2.0)
+  ✅ 예약(03:54): https://pnews.co.kr/?p=130
+▶ (trend) MBC 뉴스·연합뉴스 | 남해고속도로
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.5-flash 사용, 이번 실행은 계속 이 모델로)
+  사진: 원문 사진이 없어 자료사진 사용 (highway traffic accident scene truck)
+  ✅ 예약(04:09): https://pnews.co.kr/?p=131
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 3건 / 출처별 {'movie': 1, 'trend': 2}
