@@ -745,7 +745,7 @@ def save_state(ids):
 HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨", "투신", "성폭", "성범죄", "성추행", "성착취",
                 "성매매", "강간", "불법촬영", "아동학대", "미성년", "초등학생", "중학생", "고등학생", "학폭", "학교폭력"]
 
-PER_RUN = {"policy": 3, "ministry": 3, "mofa": 1, "weather": 1, "trend": 2, "movie": 1, "stage": 1}
+PER_RUN = {"policy": 3, "ministry": 3, "mofa": 1, "weather": 1, "trend": 3, "movie": 1, "stage": 1}
 
 
 def http_get(url, params=None, timeout=40, tries=3):
@@ -1082,9 +1082,9 @@ def check(art, src):
 
 
 # ================================================================ 중복 방지 · 발행 간격
-GAP_MIN = int(os.environ.get("GAP_MIN", "20"))        # 기사 사이 최소 간격(분)
+GAP_MIN = int(os.environ.get("GAP_MIN", "15"))        # 기사 사이 최소 간격(분)
 RUN_CAP = int(os.environ.get("RUN_CAP", "3"))         # 한 번 실행에 최대 기사 수
-DAY_CAP = int(os.environ.get("DAY_CAP", "30"))        # 하루 최대 기사 수
+DAY_CAP = int(os.environ.get("DAY_CAP", "50"))        # 하루 최대 기사 수
 SIM_LIMIT = 0.45                                       # 제목 유사도 이 이상이면 같은 기사로 봄
 
 
