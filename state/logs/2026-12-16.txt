@@ -157,3 +157,41 @@
   [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
   기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 08:14 실행 =====
+모드: run / 2026-12-16 07:56 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261215&endDate=20261216 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261215&end_date=20261216&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 7건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 머니투데이·연합뉴스TV·연합뉴스 | 날씨
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.6-flash 사용, 이번 실행은 계속 이 모델로)
+  사진: 원문 사진이 없어 자료사진 사용 (rainy sky city road)
+  ✅ 발행: https://pnews.co.kr/?p=135
+▶ (trend) 조선일보·스포츠경향 | fifa u-17 월드컵
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  → 제외: AI가 제외 판단: 한국 선수나 한국 팀이 관련되지 않은 순수 해외 스포츠 이슈이므로 작성 기준에 따라 제외
+▶ (trend) The MoCo Show -·FOX 5 DC | weather
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
+▶ (trend) 조선일보·머니투데이·미주중앙일보 | 브라이언 마타
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
+  → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
