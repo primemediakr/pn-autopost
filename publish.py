@@ -267,6 +267,99 @@ def store_image(data):
 AI_IMAGE_OFF = [False]
 
 
+WIKI_UA = {"User-Agent": "PrimeNewsKorea/1.0 (https://pnews.co.kr; news photo lookup)"}
+FREE_LICENSES = ("cc0", "public domain", "pd", "cc by", "cc-by", "cc by-sa", "cc-by-sa")
+ROLE_WORDS = {
+    "가수": ("가수", "singer", "아이돌", "래퍼", "rapper", "보컬", "musician", "음악가", "싱어송라이터"),
+    "아이돌": ("가수", "singer", "아이돌", "idol", "래퍼", "그룹"),
+    "배우": ("배우", "actor", "actress", "탤런트"),
+    "방송인": ("방송인", "television personality", "presenter", "mc", "아나운서", "코미디언", "개그맨", "comedian"),
+    "코미디언": ("코미디언", "개그맨", "개그우먼", "comedian", "방송인"),
+    "운동선수": ("선수", "player", "athlete", "footballer", "baseball", "축구", "야구", "농구", "배구", "골프"),
+}
+
+
+def _wd_claim_ids(ent, prop):
+    out = []
+    for c in ent.get("claims", {}).get(prop, []):
+        v = c.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if isinstance(v, dict) and "id" in v:
+            out.append(v["id"])
+        elif isinstance(v, str):
+            out.append(v)
+    return out
+
+
+def person_photo(name, role):
+    """연예인·선수 본인 사진: 위키데이터에 '그 인물의 대표 사진'으로 등록된 자유 이용 사진만 사용.
+    아래 조건을 모두 만족하는 후보가 정확히 1명일 때만 씀 (동명이인·다른 사람 사진 방지).
+      - 사람(Q5)이고, 이름(라벨·별칭)이 정확히 일치
+      - 국적이 한국이거나 설명에 '대한민국/한국'이 들어감
+      - 설명·직업이 기사 속 직업과 맞음
+      - 대표 사진(P18)이 있고, 이용 조건이 CC0·퍼블릭도메인·CC BY·CC BY-SA
+    반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
+    name = (name or "").strip()
+    if not name or len(name) < 2:
+        return None, ""
+    words = ROLE_WORDS.get((role or "").strip(), ())
+    try:
+        r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+            "action": "wbsearchentities", "search": name, "language": "ko", "uselang": "ko",
+            "type": "item", "limit": 7, "format": "json"})
+        ids = [c["id"] for c in r.json().get("search", [])]
+        if not ids:
+            return None, ""
+        r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+            "action": "wbgetentities", "ids": "|".join(ids), "languages": "ko|en",
+            "props": "labels|aliases|descriptions|claims", "format": "json"})
+        ents = r.json().get("entities", {})
+    except Exception as e:
+        log("  인물 사진 검색 오류:", str(e)[:120])
+        return None, ""
+    ok = []
+    for qid, e in ents.items():
+        if "Q5" not in _wd_claim_ids(e, "P31"):
+            continue
+        names = {e.get("labels", {}).get("ko", {}).get("value", "")}
+        names |= {a.get("value", "") for a in e.get("aliases", {}).get("ko", [])}
+        if name not in names:
+            continue
+        desc = " ".join(d.get("value", "") for d in e.get("descriptions", {}).values()).lower()
+        korean = "Q884" in _wd_claim_ids(e, "P27") or "대한민국" in desc or "한국" in desc or "south korea" in desc
+        if not korean:
+            continue
+        if words and not any(w in desc for w in words):
+            continue
+        imgs = _wd_claim_ids(e, "P18")
+        if imgs:
+            ok.append((qid, imgs[0]))
+    if len(ok) != 1:
+        if len(ok) > 1:
+            log(f"  인물 사진: '{name}' 후보가 {len(ok)}명이라 쓰지 않음 (동명이인 방지)")
+        return None, ""
+    qid, fname = ok[0]
+    try:
+        r = requests.get("https://commons.wikimedia.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+            "action": "query", "titles": "File:" + fname, "prop": "imageinfo",
+            "iiprop": "url|extmetadata", "iiurlwidth": 1400, "format": "json"})
+        page = next(iter(r.json()["query"]["pages"].values()))
+        info = page["imageinfo"][0]
+        meta = info.get("extmetadata", {})
+        lic = re.sub(r"<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", "")).strip()
+        artist = re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip()[:40]
+        if not lic.lower().startswith(FREE_LICENSES):
+            log(f"  인물 사진: 이용 조건({lic})이 자유 이용이 아니라 쓰지 않음")
+            return None, ""
+        data = fetch_photo(info.get("thumburl") or info["url"], allow_vertical=True)
+        if not data:
+            return None, ""
+        log(f"  사진: 위키미디어 공용 인물 사진 ({name}, {qid}, {lic})")
+        return data, f"{name} 사진=위키미디어 공용({artist + ', ' if artist else ''}{lic})"
+    except Exception as e:
+        log("  인물 사진 가져오기 오류:", str(e)[:120])
+        return None, ""
+
+
 def stock_image(query):
     """무료 자료사진(Pexels, 상업적 이용 가능). 반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
     if not PEXELS_KEY or not query:
@@ -359,7 +452,7 @@ def ai_image(title, summary):
     return None
 
 
-def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False, query=""):
+def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False, query="", person=None):
     """대표 이미지: 보도자료 사진 -> 없으면 AI 생성 이미지(표시) -> 그래도 없으면 None(기사 제외).
     반환: (주소, 사진 설명, AI 여부)"""
     for u in image_candidates(contents_html, page_url):
@@ -371,6 +464,13 @@ def featured_image(title, dept, contents_html, page_url, summary="", allow_verti
                 return url, f"사진={dept} 제공(대한민국 정책브리핑)", False
             except Exception as e:
                 log("  사진 저장 실패:", mask(str(e))[:150])
+    if person and person.get("name"):
+        data, cap = person_photo(person.get("name"), person.get("role"))
+        if data:
+            try:
+                return store_image(data), cap, False
+            except Exception as e:
+                log("  인물 사진 저장 실패:", mask(str(e))[:150])
     data, cap = stock_image(query)
     if data:
         try:
@@ -928,7 +1028,7 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 [분류] category는 다음 중 하나의 영문 슬러그 (스포츠는 culture):
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)"}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)"}}}}
 
 [언론 보도 모음]
 {body}
@@ -1147,8 +1247,9 @@ def main():
 
         q = (art.get("image_query") or "").strip()
         if src["kind"] == "trend":  # 다른 언론사 사진은 절대 쓰지 않음 → 자료사진 또는 AI 이미지
+            person = art.get("person") if isinstance(art.get("person"), dict) else None
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], "", "", art.get("summary", ""),
-                                                      False, q)
+                                                      False, q, person)
         else:
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], src.get("html", ""),
                                                       src.get("url", "") if src["kind"] == "press" else "",
