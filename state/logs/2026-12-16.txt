@@ -1,0 +1,27 @@
+
+===== 00:37 실행 =====
+모드: run / 2026-12-16 00:22 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261215&endDate=20261216 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261215&end_date=20261216&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 0건 / 예약 대기 0건 / 간격 20분 / 1회 최대 3건 / 하루 최대 30건
+▶ (movie) 영화진흥위원회 | 20261215 일별 박스오피스
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 응답 지연 (ReadTimeout))
+▶ (trend) 동아일보·매일경제·머니투데이 | 리사
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.7-flash: 429)
+  → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
+끝. 이번에 올린 기사 0건 / 출처별 {}
