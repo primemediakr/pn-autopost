@@ -58,8 +58,27 @@ RISK_WORDS = ["사망", "숨져", "숨진", "사상자", "성폭력", "성범죄
               "혐의", "자살", "극단적 선택", "참사", "실종"]
 
 
+_LOG_LINES = []
+
+
 def log(*a):
-    print(*a, flush=True)
+    line = " ".join(str(x) for x in a)
+    print(line, flush=True)
+    _LOG_LINES.append(line)
+
+
+def save_run_log():
+    """실행 기록을 저장소 state/logs/날짜.txt 에 남김 (Claude가 직접 확인용, 7일 보관)"""
+    try:
+        d = os.path.join(os.path.dirname(STATE_FILE), "logs")
+        os.makedirs(d, exist_ok=True)
+        now = datetime.now(timezone(timedelta(hours=9)))
+        with open(os.path.join(d, now.strftime("%Y-%m-%d") + ".txt"), "a", encoding="utf-8") as f:
+            f.write(f"\n===== {now:%H:%M} 실행 =====\n" + mask("\n".join(_LOG_LINES)) + "\n")
+        for name in sorted(os.listdir(d))[:-7]:
+            os.remove(os.path.join(d, name))
+    except Exception as e:
+        print("실행 기록 저장 실패:", e)
 
 
 def mask(s):
@@ -951,6 +970,8 @@ def check(art, src):
         return [f"AI가 제외 판단: {art.get('reason', '')}"]
     if art.get("category") not in CATEGORIES and src.get("hint"):
         art["category"] = src["hint"]
+    if src.get("kind") == "trend" and art.get("category") != "entertainment":
+        art["category"] = "issue"   # 트렌드(실시간 화제) 기사는 연예가 아니면 '이슈'로
     problems = verify(art, src["title"] + "\n" + src.get("subtitle", "") + "\n" + src["body"])
     problems = [p for p in problems if not p.startswith("주의 단어")]
     gen = art.get("title", "") + "\n" + "\n".join(art.get("paragraphs", []))
@@ -1171,4 +1192,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        save_run_log()
