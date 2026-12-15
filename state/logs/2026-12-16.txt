@@ -95,3 +95,32 @@
   ✅ 예약(04:09): https://pnews.co.kr/?p=131
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 3건 / 출처별 {'movie': 1, 'trend': 2}
+
+===== 05:08 실행 =====
+모드: run / 2026-12-16 05:03 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 1건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 15건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 6건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 동아일보·연합뉴스·국제신문 | 둠스데이 개봉일
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.6-flash 사용, 이번 실행은 계속 이 모델로)
+  → 제외: AI가 제외 판단: 해외 연예 관련 화제로 한국 작품·인물과의 연관성이 없으며, 둘 이상의 언론에서 확인된 공통 사실이 부족하여 기사 작성이 불가능합니다.
+▶ (trend) 머니투데이·스포츠월드·맥스포츠뉴스 | 축구 선수
+  사진: 원문 사진이 없어 자료사진 사용 (soccer field training equipment)
+  ✅ 발행: https://pnews.co.kr/?p=134
+▶ (trend) 한국사회복지저널·데일리NK·Vietnam.vn | 생계
+  → 제외: AI가 제외 판단: 공통된 주제의 사실 관계를 바탕으로 3문단의 기사를 작성할 수 있는 공통 보도 내용이 부족함
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
