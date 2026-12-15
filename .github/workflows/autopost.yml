@@ -52,11 +52,12 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           KOBIS_KEY: ${{ secrets.KOBIS_KEY }}
           KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
+          PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
         run: |
           if [ -z "$MODE" ]; then echo "자동 실행이 꺼져 있습니다 (변수 SCHEDULE_MODE 없음)"; exit 0; fi
           python publish.py
       - name: 발행 기록 저장
         if: always()
         run: |
-          git add state/published.json
+          git add state/published.json state/used_images.json 2>/dev/null || git add state/published.json
           git diff --cached --quiet || (git commit -m "발행 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && (git push || (git pull --rebase && git push)))
