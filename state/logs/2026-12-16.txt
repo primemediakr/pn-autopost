@@ -25,3 +25,37 @@
   기사 작성 실패: Gemini 호출 실패 (gemini-3.7-flash: 429)
   → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 02:19 실행 =====
+모드: run / 2026-12-16 02:07 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 1건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 15건
+[기상특보] 후보 1건
+❌ [영화 박스오피스] 실패: HTTPSConnectionPool(host='www.kobis.or.kr', port=443): Max retries exceeded with url: /kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=545ba3284d9e635abae3728594f3cf0e&targetD
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 0건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (weather) 기상청 | 기상청 기상특보 통보문 (발표 202612160000)
+  사진: 원문 사진이 없어 자료사진 사용 (rough sea waves)
+  ✅ 발행: https://pnews.co.kr/?p=124
+▶ (trend) 경향신문·프레시안·Vietnam.vn | 위대한
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.6-flash 사용, 이번 실행은 계속 이 모델로)
+  → 제외: AI가 제외 판단: 제시된 언론 보도 간 공통된 주요 사실이 부족하여 3문단 분량의 스트레이트 기사를 작성할 수 없음
+▶ (trend) 매일경제·뉴스1·이코노미스트 | 김구라
+  사진: 원문 사진이 없어 자료사진 사용 (residential house real estate)
+  ✅ 예약(02:29): https://pnews.co.kr/?p=125
+▶ (trend) 동아일보·매일경제·머니투데이 | 리사
+  사진: 위키미디어 공용 인물 사진 (리사, Q12594391, CC BY 2.0)
+  ✅ 예약(02:44): https://pnews.co.kr/?p=126
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 3건 / 출처별 {'weather': 1, 'trend': 2}
