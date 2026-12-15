@@ -36,6 +36,7 @@ GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 DATA_KEY = os.environ.get("DATA_GO_KR_KEY", "")
 KOBIS_KEY = os.environ.get("KOBIS_KEY", "")
 KOPIS_KEY = os.environ.get("KOPIS_KEY", "")
+PEXELS_KEY = os.environ.get("PEXELS_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip()
 
 POLICY_API = "https://apis.data.go.kr/1371000/policyNewsService2/policyNewsList2"
@@ -244,10 +245,55 @@ def store_image(data):
     return url
 
 
+AI_IMAGE_OFF = [False]
+
+
+def stock_image(query):
+    """무료 자료사진(Pexels, 상업적 이용 가능). 반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
+    if not PEXELS_KEY or not query:
+        return None, ""
+    try:
+        r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": PEXELS_KEY},
+                         params={"query": query, "orientation": "landscape", "per_page": 10, "size": "large"}, timeout=30)
+        if r.status_code != 200:
+            log(f"  자료사진 검색 실패 {r.status_code}")
+            return None, ""
+        photos = r.json().get("photos", [])
+    except Exception as e:
+        log("  자료사진 검색 오류:", str(e)[:120])
+        return None, ""
+    used = set(load_state_images())
+    for p in photos:
+        if str(p.get("id")) in used:      # 같은 사진 반복 사용 방지
+            continue
+        data = fetch_photo(p["src"].get("large2x") or p["src"]["large"])
+        if data:
+            remember_image(str(p["id"]))
+            return data, f"자료사진=Pexels({p.get('photographer', '')})"
+    return None, ""
+
+
+IMG_STATE = os.path.join(os.path.dirname(STATE_FILE), "used_images.json")
+
+
+def load_state_images():
+    try:
+        return json.load(open(IMG_STATE, encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def remember_image(pid):
+    ids = load_state_images()[-3000:] + [pid]
+    json.dump(ids, open(IMG_STATE, "w", encoding="utf-8"))
+
+
 def ai_image(title, summary):
     """보도자료 사진이 없을 때 Gemini로 기사 대표 이미지를 생성 (사이트에 'AI 생성 이미지'로 표시됨)"""
     from io import BytesIO
     from PIL import Image
+    if AI_IMAGE_OFF[0]:
+        return None
     try:
         r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
                          params={"key": GEMINI_KEY, "pageSize": 200}, timeout=60)
@@ -270,6 +316,10 @@ def ai_image(title, summary):
                                 params={"key": GEMINI_KEY}, timeout=180,
                                 json={"contents": [{"parts": [{"text": prompt}]}],
                                       "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}})
+            if res.status_code == 429:
+                log("  AI 이미지: 무료 등급에서는 사용 불가(한도 0) → 이번 실행에서 AI 이미지 시도 안 함")
+                AI_IMAGE_OFF[0] = True
+                return None
             if res.status_code != 200:
                 log(f"  AI 이미지 실패({model}) {res.status_code}: {mask(res.text)[:150]}")
                 continue
@@ -290,7 +340,7 @@ def ai_image(title, summary):
     return None
 
 
-def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False):
+def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False, query=""):
     """대표 이미지: 보도자료 사진 -> 없으면 AI 생성 이미지(표시) -> 그래도 없으면 None(기사 제외).
     반환: (주소, 사진 설명, AI 여부)"""
     for u in image_candidates(contents_html, page_url):
@@ -302,6 +352,14 @@ def featured_image(title, dept, contents_html, page_url, summary="", allow_verti
                 return url, f"사진={dept} 제공(대한민국 정책브리핑)", False
             except Exception as e:
                 log("  사진 저장 실패:", mask(str(e))[:150])
+    data, cap = stock_image(query)
+    if data:
+        try:
+            url = store_image(data)
+            log(f"  사진: 원문 사진이 없어 자료사진 사용 ({query})")
+            return url, cap, False
+        except Exception as e:
+            log("  자료사진 저장 실패:", mask(str(e))[:150])
     data = ai_image(title, summary)
     if data:
         try:
@@ -410,6 +468,8 @@ FALLBACK_MODELS = []
 
 
 GEMINI_FAILS = [0]
+DEAD_MODELS = set()      # 이번 실행에서 응답 없던 모델은 다시 안 부름
+GOOD_MODEL = [None]      # 이번 실행에서 응답한 모델을 먼저 씀
 
 
 def gemini_json(model, body):
@@ -417,7 +477,8 @@ def gemini_json(model, body):
     if GEMINI_FAILS[0] >= 2:
         raise RuntimeError("Gemini가 계속 응답하지 않아 이번 실행은 여기서 멈춤 (다음 실행 때 다시)")
     last = ""
-    for m in [model] + [x for x in FALLBACK_MODELS if x != model][:2]:
+    order = [x for x in dict.fromkeys([GOOD_MODEL[0], model] + FALLBACK_MODELS[:3]) if x and x not in DEAD_MODELS]
+    for m in order:
         b = json.loads(json.dumps(body))
         b.setdefault("generationConfig", {})["thinkingConfig"] = {"thinkingBudget": 0} if "2." in m else {"thinkingLevel": "low"}
         for attempt in range(2):
@@ -440,12 +501,15 @@ def gemini_json(model, body):
             try:
                 text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
                 text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
-                if m != model:
-                    log(f"  (예비 모델 {m} 사용)")
+                if m != model and GOOD_MODEL[0] != m:
+                    log(f"  (예비 모델 {m} 사용, 이번 실행은 계속 이 모델로)")
+                GOOD_MODEL[0] = m
                 GEMINI_FAILS[0] = 0
                 return json.loads(text)
             except Exception as e:
                 raise RuntimeError(f"Gemini 응답을 읽지 못함: {e}")
+        if "응답 지연" in last and last.startswith(m):
+            DEAD_MODELS.add(m)
         log(f"  [Gemini] {m} 응답 없음 → 다음 모델 시도")
     GEMINI_FAILS[0] += 1
     raise RuntimeError(f"Gemini 호출 실패 ({last})")
@@ -489,7 +553,7 @@ PROMPT = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기�
 {cats}
 
 [출력] 아래 JSON 하나만 출력:
-{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["핵심어1", "핵심어2", "핵심어3"]}}
+{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["핵심어1", "핵심어2", "핵심어3"], "image_query": "자료사진 검색어(영어 2~4단어, 기사 주제를 나타내는 일반적인 장면·사물. 사람 이름·회사명·브랜드 금지. 예: korean palace tourists, airplane runway, stock market screen)"}}
 
 [보도자료]
 부처: {dept}
@@ -695,11 +759,9 @@ def src_ministries():
          {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 15,
           "startDate": y.strftime("%Y-%m-%d"), "endDate": today.strftime("%Y-%m-%d")}),
     ]
-    OPS = {"재정경제부": ("", "/list", "/getList", "/briefList", "/getBriefList", "/brief", "/getBrief"),
+    OPS = {"재정경제부": ("/list",),
            "과학기술정보통신부": ("/pressReleaseList",),
-           "중소벤처기업부": ("", "/getPressList", "/getMssPressList", "/pressList", "/mssPressList", "/getList",
-                       "/list", "/getPressReleaseList", "/getMssPressService", "/getPressList_v2", "/getMssPressList_v2",
-                       "/getPressReleaseList_v2", "/mssPressService_v2", "/getPressInfoList", "/getBoardList")}
+           "중소벤처기업부": ("/getPressList_v2",)}
     for name, url, params in jobs:
         try:
             got = _ministry(name, url, params, ops=OPS[name])
@@ -707,18 +769,7 @@ def src_ministries():
             out += got
         except Exception as e:
             log(f"  [{name}] 받기 실패:", mask(str(e))[:200])
-    try:
-        got = _ministry("외교부", "https://apis.data.go.kr/1262000/pressRlsService1",
-                        {"serviceKey": DATA_KEY, "pageNo": 1, "numOfRows": 10, "returnType": "JSON"}, "mofa",
-                        ops=("", "/getPressRlsList", "/pressRlsList", "/getPressRlsService1", "/getList", "/list",
-                             "/getPressReleaseList", "/pressRlsService", "/getPressRlsList1", "/getPressRlsInfoList",
-                             "/getPressRlsService", "/getpressRlsList", "/getPressRlsList2"))
-        for g in got:
-            g["hint"] = "world"
-        log(f"[외교부] {len(got)}건")
-        out += got
-    except Exception as e:
-        log("  [외교부] 받기 실패:", mask(str(e))[:200])
+    # 외교부 보도자료 API는 호출 경로가 공개돼 있지 않아 제외 (외교부 보도자료는 정책브리핑으로 들어옴)
     return out
 
 
@@ -856,7 +907,7 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""]}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)"}}
 
 [언론 보도 모음]
 {body}
@@ -873,7 +924,7 @@ PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""]}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)"}}
 
 [데이터]
 {body}
@@ -928,6 +979,9 @@ def similar(a, b):
     A, B = _bigrams(a), _bigrams(b)
     if not A or not B:
         return 0.0
+    if min(len(A), len(B)) < 8:   # 'S&P 500'처럼 짧은 키워드는 포함 관계일 때만 같은 것으로
+        na, nb = _norm(a).lower(), _norm(b).lower()
+        return 1.0 if (na and nb and (na in nb or nb in na)) else 0.0
     return len(A & B) / min(len(A), len(B))
 
 
@@ -1068,21 +1122,23 @@ def main():
         paras = "".join(f"<p>{html.escape(p.strip())}</p>" for p in art["paragraphs"] if p.strip())
         paras += f'<p class="ai-note" style="font-size:14px;color:#888">{note}</p>'
 
-        if src["kind"] == "trend":  # 다른 언론사 사진은 절대 쓰지 않음
-            data = ai_image(art["title"], art.get("summary", ""))
-            img_url = store_image(data) if data else None
-            img_cap, img_ai = ("AI 생성 이미지", True) if img_url else ("", False)
+        q = (art.get("image_query") or "").strip()
+        if src["kind"] == "trend":  # 다른 언론사 사진은 절대 쓰지 않음 → 자료사진 또는 AI 이미지
+            img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], "", "", art.get("summary", ""),
+                                                      False, q)
         else:
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], src.get("html", ""),
                                                       src.get("url", "") if src["kind"] == "press" else "",
-                                                      art.get("summary", ""), src["limit_key"] == "stage")
-            if img_url and not img_ai and src.get("photo_caption"):
+                                                      art.get("summary", ""), src["limit_key"] == "stage", q)
+            if img_url and not img_ai and src.get("photo_caption") and not img_cap.startswith("자료사진"):
                 img_cap = src["photo_caption"]
         if not img_url:
             log("  → 이미지가 없어 제외")
             done.append(src["sid"])
             save_state(done)
             continue
+        if img_cap.startswith("자료사진"):
+            paras += '<p class="photo-note" style="font-size:13px;color:#999">※ 대표 사진은 기사 이해를 돕기 위한 자료사진으로, 기사 내용과 직접 관련이 없습니다.</p>'
         slot = next_slot(recent)
         immediate = slot <= datetime.now(timezone.utc) + timedelta(minutes=2)
         status = ("publish" if immediate else "future") if MODE == "run" else "draft"
