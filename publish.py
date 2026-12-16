@@ -47,10 +47,11 @@ CATEGORIES = {
     "politics": "정치 (국무회의·행정·외교·국방·통일·선거)",
     "economy": "경제 (재정·산업·금융·부동산·수출·중소기업·농축산)",
     "world": "국제 (해외 협력·국제기구·해외 동향)",
-    "culture": "문화 (문화·예술·관광·체육·언론)",
-    "life": "생활 (생활 정보·지원금·제도 변경·소비자)",
-    "entertainment": "연예 (방송·영화·음악·한류 콘텐츠)",
-    "issue": "이슈 (위 분류에 맞지 않는 화제)",
+    "culture": "문화 (문화·예술·관광·종교·언론·체육 정책)",
+    "life": "생활 (날씨·교통·생활 정보·지원금·제도 변경·소비자·건강)",
+    "entertainment": "연예 (방송·영화·음악·연예인·한류 콘텐츠)",
+    "sports": "스포츠 (축구·야구·농구·배구·골프·e스포츠·올림픽 등 경기·선수·구단 소식)",
+    "issue": "이슈 (위 어느 분류에도 맞지 않는 화제만)",
 }
 
 # 이런 말이 들어가면 자동 발행하지 않고 임시글로 둠 (사람 확인 필요)
@@ -290,54 +291,87 @@ def _wd_claim_ids(ent, prop):
     return out
 
 
-def person_photo(name, role):
+def _norm_k(t):
+    return re.sub(r"[\s·\-_.,()'\"]", "", (t or "")).lower()
+
+
+def person_photo(name, role, context=None):
     """연예인·선수 본인 사진: 위키데이터에 '그 인물의 대표 사진'으로 등록된 자유 이용 사진만 사용.
-    아래 조건을 모두 만족하는 후보가 정확히 1명일 때만 씀 (동명이인·다른 사람 사진 방지).
-      - 사람(Q5)이고, 이름(라벨·별칭)이 정확히 일치
-      - 국적이 한국이거나 설명에 '대한민국/한국'이 들어감
-      - 설명·직업이 기사 속 직업과 맞음
-      - 대표 사진(P18)이 있고, 이용 조건이 CC0·퍼블릭도메인·CC BY·CC BY-SA
+    다른 사람 사진이 붙는 사고를 막기 위해 아래를 '모두' 만족해야만 씀:
+      1) 같은 이름(라벨·별칭, 한국어·영어)의 사람이 위키데이터 검색 결과에 '딱 1명'만 있을 것
+         (예: '리사'처럼 같은 이름이 2명 이상이면 국적·직업과 상관없이 쓰지 않음)
+      2) 기사 속 소속 그룹·팀·소속사·대표작 중 하나가 그 인물 정보(설명·소속 그룹·소속팀·소속사)에 들어 있을 것
+      3) 직업이 기사와 맞을 것, 대표 사진(P18)이 있고 CC0·퍼블릭도메인·CC BY·CC BY-SA일 것
     반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
     name = (name or "").strip()
+    ctx = [_norm_k(c) for c in (context or []) if isinstance(c, str) and len(_norm_k(c)) >= 2]
     if not name or len(name) < 2:
+        return None, ""
+    if not ctx:
+        log(f"  인물 사진: '{name}' 소속·대표작 정보가 없어 쓰지 않음")
         return None, ""
     words = ROLE_WORDS.get((role or "").strip(), ())
     try:
-        r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
-            "action": "wbsearchentities", "search": name, "language": "ko", "uselang": "ko",
-            "type": "item", "limit": 7, "format": "json"})
-        ids = [c["id"] for c in r.json().get("search", [])]
+        ids = []
+        for lang in ("ko", "en"):
+            r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+                "action": "wbsearchentities", "search": name, "language": lang, "uselang": lang,
+                "type": "item", "limit": 15, "format": "json"})
+            ids += [c["id"] for c in r.json().get("search", []) if c["id"] not in ids]
         if not ids:
             return None, ""
-        r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
-            "action": "wbgetentities", "ids": "|".join(ids), "languages": "ko|en",
-            "props": "labels|aliases|descriptions|claims", "format": "json"})
-        ents = r.json().get("entities", {})
+        ents = {}
+        for k in range(0, len(ids), 40):
+            r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+                "action": "wbgetentities", "ids": "|".join(ids[k:k + 40]), "languages": "ko|en",
+                "props": "labels|aliases|descriptions|claims", "format": "json"})
+            ents.update(r.json().get("entities", {}))
     except Exception as e:
         log("  인물 사진 검색 오류:", str(e)[:120])
         return None, ""
-    ok = []
+    same = []
     for qid, e in ents.items():
         if "Q5" not in _wd_claim_ids(e, "P31"):
             continue
-        names = {e.get("labels", {}).get("ko", {}).get("value", "")}
-        names |= {a.get("value", "") for a in e.get("aliases", {}).get("ko", [])}
-        if name not in names:
-            continue
-        desc = " ".join(d.get("value", "") for d in e.get("descriptions", {}).values()).lower()
-        korean = "Q884" in _wd_claim_ids(e, "P27") or "대한민국" in desc or "한국" in desc or "south korea" in desc
-        if not korean:
-            continue
-        if words and not any(w in desc for w in words):
-            continue
-        imgs = _wd_claim_ids(e, "P18")
-        if imgs:
-            ok.append((qid, imgs[0]))
-    if len(ok) != 1:
-        if len(ok) > 1:
-            log(f"  인물 사진: '{name}' 후보가 {len(ok)}명이라 쓰지 않음 (동명이인 방지)")
+        names = set()
+        for lang in ("ko", "en"):
+            names.add(e.get("labels", {}).get(lang, {}).get("value", ""))
+            names |= {a.get("value", "") for a in e.get("aliases", {}).get(lang, [])}
+        if _norm_k(name) in {_norm_k(n) for n in names if n}:
+            same.append((qid, e))
+    if len(same) != 1:
+        if len(same) > 1:
+            log(f"  인물 사진: '{name}' 이름이 같은 사람이 {len(same)}명이라 쓰지 않음 (동명이인 방지)")
         return None, ""
-    qid, fname = ok[0]
+    qid, e = same[0]
+    desc = " ".join(d.get("value", "") for d in e.get("descriptions", {}).values())
+    if words and not any(w in desc.lower() for w in words):
+        log(f"  인물 사진: '{name}' 직업이 기사와 달라 쓰지 않음")
+        return None, ""
+    imgs = _wd_claim_ids(e, "P18")
+    if not imgs:
+        return None, ""
+    # 소속 그룹(P463)·소속팀(P54)·소속사(P264)·대표작(P800)·소속(P1416) 이름까지 모아서 기사 정보와 대조
+    rel = []
+    for p in ("P463", "P54", "P264", "P800", "P1416", "P361"):
+        rel += _wd_claim_ids(e, p)
+    rel_text = desc
+    if rel:
+        try:
+            r = requests.get("https://www.wikidata.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+                "action": "wbgetentities", "ids": "|".join(rel[:40]), "languages": "ko|en",
+                "props": "labels|aliases", "format": "json"})
+            for re_ in r.json().get("entities", {}).values():
+                for lang in ("ko", "en"):
+                    rel_text += " " + re_.get("labels", {}).get(lang, {}).get("value", "")
+                    rel_text += " " + " ".join(a.get("value", "") for a in re_.get("aliases", {}).get(lang, []))
+        except Exception:
+            pass
+    rt = _norm_k(rel_text)
+    if not any(c in rt for c in ctx):
+        log(f"  인물 사진: '{name}' 위키데이터 정보와 기사 속 소속({', '.join(context or [])})이 맞지 않아 쓰지 않음")
+        return None, ""
+    fname = imgs[0]
     try:
         r = requests.get("https://commons.wikimedia.org/w/api.php", headers=WIKI_UA, timeout=20, params={
             "action": "query", "titles": "File:" + fname, "prop": "imageinfo",
@@ -465,7 +499,7 @@ def featured_image(title, dept, contents_html, page_url, summary="", allow_verti
             except Exception as e:
                 log("  사진 저장 실패:", mask(str(e))[:150])
     if person and person.get("name"):
-        data, cap = person_photo(person.get("name"), person.get("role"))
+        data, cap = person_photo(person.get("name"), person.get("role"), person.get("context"))
         if data:
             try:
                 return store_image(data), cap, False
@@ -1025,10 +1059,10 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
 7. 해외 스포츠·해외 연예처럼 한국 독자와 관련이 적은 화제는 한국 선수·한국 팀·한국 작품이 관련된 경우에만 쓰고, 아니면 skip한다.
 
-[분류] category는 다음 중 하나의 영문 슬러그 (스포츠는 culture):
+[분류] category는 다음 중 기사 내용에 가장 맞는 하나의 영문 슬러그 (날씨는 life, 스포츠 경기·선수는 sports, 연예인·방송은 entertainment. issue는 정말 어느 것에도 안 맞을 때만):
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)"}}}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
 
 [언론 보도 모음]
 {body}
@@ -1070,8 +1104,8 @@ def check(art, src):
         return [f"AI가 제외 판단: {art.get('reason', '')}"]
     if art.get("category") not in CATEGORIES and src.get("hint"):
         art["category"] = src["hint"]
-    if src.get("kind") == "trend" and art.get("category") != "entertainment":
-        art["category"] = "issue"   # 트렌드(실시간 화제) 기사는 연예가 아니면 '이슈'로
+    if src.get("kind") == "trend" and art.get("category") not in CATEGORIES:
+        art["category"] = "issue"   # 트렌드 기사는 AI 분류를 따르고, 분류가 이상할 때만 '이슈'로
     problems = verify(art, src["title"] + "\n" + src.get("subtitle", "") + "\n" + src["body"])
     problems = [p for p in problems if not p.startswith("주의 단어")]
     gen = art.get("title", "") + "\n" + "\n".join(art.get("paragraphs", []))
