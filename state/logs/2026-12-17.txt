@@ -246,3 +246,40 @@
 ▶ (trend) 서울특별시·네이버 프리미엄콘텐츠·매일경제 | 위례신도시
   → 제외: AI가 제외 판단: 제공된 보도 자료 중 공통된 구체적 사실이 부족하며, '위례신도시'와 관련된 공통 사실로 3문단을 채울 수 없음
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 08:20 실행 =====
+모드: run / 2026-12-17 08:15 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 15건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 7건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 0건
+[부처 보도자료] 후보 17건
+[기상특보] 후보 1건
+❌ [영화 박스오피스] 실패: HTTPSConnectionPool(host='www.kobis.or.kr', port=443): Max retries exceeded with url: /kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=***&targetDt=20261216 (Caused by Connect
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 9건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) MBC 뉴스·연합뉴스·마켓인 | 필라델피아 반도체 지수
+  원문 대조 검수 통과
+  자료사진 탈락: 사진 속 텍스트가 매우 많고, 기사 제목인 'AI 반도체 강세'와 달리 NVDA·AMD 등 주요 반도체 종목이 큰 폭의 하락(빨간색)으로 표시되
+  사진: 원문 사진이 없어 자료사진 사용 (stock exchange board trading)
+  ✅ 발행: https://pnews.co.kr/?p=214
+  중복(원문 제목) 제외: 비야 디 ≈ 미 하원 중국차 규제안 통과…비야디 공장 긴장
+▶ (trend) 연합뉴스·전자신문·팜이데일리 | 셀트리온
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (laboratory medical research test tubes)
+  ✅ 예약(08:34): https://pnews.co.kr/?p=215
+▶ (trend) 이데일리·경인일보·일요서울i | 오커스
+  → 제외: AI가 제외 판단: 화제 키워드 '오커스'와 관련해 둘 이상의 언론이 공통으로 다룬 사실이 3문단을 구성하기에 부족함
+▶ (trend) Yahoo·WCIV | weather
+  → 제외: AI가 제외 판단: 두 언론 보도가 각각 시카고의 기온/눈 예보와 링컨파크 동물원 소식을 전하고 있어 겹치는 공통 사실이 3문단을 채울 만큼 충분하지 않음
+▶ (trend) 연합뉴스·MBC 뉴스·한국경제 | 변호사
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (courtroom gavel document desk)
+  ✅ 예약(08:49): https://pnews.co.kr/?p=216
+끝. 이번에 올린 기사 3건 / 출처별 {'trend': 3}
