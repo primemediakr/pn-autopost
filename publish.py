@@ -84,9 +84,12 @@ def save_run_log():
 
 def mask(s):
     """오류 메시지에 키가 새지 않게 가림"""
-    for k in (DATA_KEY, GEMINI_KEY, WP_PASS):
+    for k in (DATA_KEY, GEMINI_KEY, WP_PASS, os.environ.get("KOBIS_KEY", ""), os.environ.get("KOPIS_KEY", ""),
+              os.environ.get("PEXELS_KEY", "")):
         if k:
             s = s.replace(k, "***")
+    if WP_USER:
+        s = re.sub(r"(로그인 성공: )" + re.escape(WP_USER), r"\1***", s)   # 공개 기록에 관리자 아이디 노출 방지
     return s
 
 
@@ -103,7 +106,17 @@ def wp(method, path, **kw):
     params = dict(kw.pop("params", {}) or {})
     params["rest_route"] = f"/wp/v2/{path}"
     url = f"{WP_URL}/"
-    r = requests.request(method, url, headers=headers, params=params, timeout=60, allow_redirects=False, **kw)
+    # 가비아 서버가 가끔 늦게 응답 → 조회(GET)는 최대 3번 재시도, 쓰기(POST)는 넉넉히 기다림(중복 발행 방지 위해 재시도 안 함)
+    tries = 3 if method == "GET" else 1
+    for attempt in range(tries):
+        try:
+            r = requests.request(method, url, headers=headers, params=params,
+                                 timeout=(20, 60 if method == "GET" else 150), allow_redirects=False, **kw)
+            break
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == tries - 1:
+                raise
+            time.sleep(10 * (attempt + 1))
     if r.status_code in (301, 302, 303, 307, 308):
         loc = r.headers.get("Location", "")
         raise RuntimeError(f"워드프레스가 다른 주소로 돌려보냄 ({r.status_code} -> {loc}). "
@@ -129,6 +142,14 @@ def cat_id(slug):
 
 
 def tag_ids(names):
+    try:
+        return _tag_ids(names)
+    except Exception as e:
+        log("  태그 처리 실패(태그 없이 발행):", mask(str(e))[:120])
+        return []
+
+
+def _tag_ids(names):
     ids = []
     for n in names[:5]:
         n = n.strip().lstrip("#")
@@ -1349,9 +1370,14 @@ def main():
         slot = next_slot(recent)
         immediate = slot <= datetime.now(timezone.utc) + timedelta(minutes=2)
         status = ("publish" if immediate else "future") if MODE == "run" else "draft"
+        try:
+            cat = cat_id(art.get("category") or src.get("hint"))
+        except Exception as e:
+            log("  카테고리 조회 실패(다음 실행 때 다시):", mask(str(e))[:120])
+            continue
         post = {"title": art["title"], "content": paras, "excerpt": art.get("summary", ""),
                 "status": status,
-                "categories": [cat_id(art.get("category") or src.get("hint"))],
+                "categories": [cat],
                 "tags": tag_ids(art.get("tags", [])),
                 "meta": {"pn_source": source_txt, "pn_image_url": img_url, "pn_image_caption": img_cap,
                          "pn_ai_image": "1" if img_ai else ""}}
