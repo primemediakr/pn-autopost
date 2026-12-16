@@ -680,3 +680,36 @@
   ✅ 예약(23:13): https://pnews.co.kr/?p=195
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 3건 / 출처별 {'trend': 3}
+
+===== 23:44 실행 =====
+모드: run / 2026-12-16 23:35 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261215&endDate=20261216 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261215&end_date=20261216&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 36건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+  중복(원문 제목) 제외: 압구정 현대 3 차 아파트 ≈ 압구정 현대3차 30억대 급매… 최고가 대비 급락
+▶ (trend) Chosunbiz·매일경제·국제뉴스 | 배두나
+  원문 대조 검수 통과
+  인물 사진: '배두나' 위키데이터 정보와 기사 속 소속(클라우드 아틀라스, 유 퀴즈 온 더 블럭)이 맞지 않아 쓰지 않음
+  자료사진 탈락: 카메라 모니터 화면 속 인물들이 기사 주인공인 배두나나 '유퀴즈' 출연진과 전혀 다른 외국 방송 장면이어서 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 기사 속 인물(배두나 등)이 아닌 다른 인물들의 얼굴과 모습이 정면으로 뚜렷하게 보여 오해를 부를 수 있습니다.
+  자료사진 탈락: 화면 속 인터뷰어와 게스트의 얼굴이 뚜렷하게 보여 기사 속 인물(배두나)과 맞지 않고 오해를 부를 수 있습니다.
+  자료사진 탈락: 기사 주인공인 배두나가 아닌 다른 인물의 얼굴이 사진에 크게 나와 오해를 부를 수 있습니다.
+  자료사진 탈락: 기사 속 인물(배두나 등)이 아닌 외국인의 얼굴이 주인공처럼 정면에 크게 드러나 있어 오해를 줄 수 있습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 발행: https://pnews.co.kr/?p=198
+▶ (trend) 연합뉴스·경향신문·파이낸셜뉴스 | 금융감독원
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (financial regulatory building office)
+  ✅ 예약(23:59): https://pnews.co.kr/?p=199
+▶ (trend) 연합뉴스·뉴스타운·뉴시스 | 시흥시
+  → 제외: AI가 제외 판단: 화제 키워드 '시흥시'에 대한 보도 내용이 뉴스타운 한 곳에만 언급되어 있어 둘 이상의 언론이 공통으로 다룬 사실이 부족함
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
