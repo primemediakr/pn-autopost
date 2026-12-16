@@ -195,3 +195,46 @@
   기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
   → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 09:41 실행 =====
+모드: run / 2026-12-16 09:27 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 15건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 3건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 17건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 8건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (policy) 청와대 | 이 대통령, 버넘 영국 총리와 첫 정상회담…FTA·AI·양자 협력 확대
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.6-flash 사용, 이번 실행은 계속 이 모델로)
+  사진: 원문 사진 사용
+  ✅ 발행: https://pnews.co.kr/?p=136
+▶ (policy) 청와대 | 이 대통령, 시진핑 주석과 회동…"한중관계 더 높은 수준으로 발전"
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  사진: 원문 사진 사용
+  ✅ 예약(09:48): https://pnews.co.kr/?p=137
+▶ (policy) 청와대 | 이 대통령, 믹타 정상들과 회동…다자주의·AI 격차 해소 등 협력 강화
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
+▶ (policy) 청와대 | 이 대통령, 캐나다 총리와 정상회담…AI·핵심광물·방산 협력 확대
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  (예비 모델 gemini-3.5-flash 사용, 이번 실행은 계속 이 모델로)
+  사진: 원문 사진 사용
+  ✅ 예약(10:03): https://pnews.co.kr/?p=140
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 3건 / 출처별 {'policy': 3}
