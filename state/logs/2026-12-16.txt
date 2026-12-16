@@ -280,3 +280,35 @@
   기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
   → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
 끝. 이번에 올린 기사 1건 / 출처별 {'policy': 1}
+
+===== 12:06 실행 =====
+모드: run / 2026-12-16 11:57 KST
+[워드프레스] 로그인 성공: pnews (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 15건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+  [재정경제부] 받기 실패: syntax error: line 1, column 0
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 14건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 11건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 주간경향·연합뉴스 | 시장
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
+▶ (trend) VICE·Polygon.com·Massively Overpowered | 핫픽스
+  [Gemini] gemini-3.8-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.7-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.6-flash 응답 없음 → 다음 모델 시도
+  [Gemini] gemini-3.5-flash 응답 없음 → 다음 모델 시도
+  기사 작성 실패: Gemini 호출 실패 (gemini-3.5-flash: 429)
+  → Gemini 응답 없음이 2번 연속이라 이번 실행 종료 (다음 정시에 자동 재시도, 이번 기사들은 그때 다시 씀)
+끝. 이번에 올린 기사 0건 / 출처별 {}
