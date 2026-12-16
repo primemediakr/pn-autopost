@@ -45,10 +45,10 @@ POLICY_API = "https://apis.data.go.kr/1371000/policyNewsService2/policyNewsList2
 CATEGORIES = {
     "society": "사회 (복지·노동·교육·안전·보건·환경·사건 예방)",
     "politics": "정치 (국무회의·행정·외교·국방·통일·선거)",
-    "economy": "경제 (재정·산업·금융·부동산·수출·중소기업·농축산)",
+    "economy": "경제 (재정·산업 정책·금융·증시·부동산·수출·기업 실적·투자·중소기업·농축산)",
     "world": "국제 (해외 협력·국제기구·해외 동향)",
     "culture": "문화 (문화·예술·관광·종교·언론·체육 정책)",
-    "life": "생활 (날씨·교통·생활 정보·지원금·제도 변경·소비자·건강)",
+    "life": "생활 (날씨·교통·생활 정보·지원금·제도 변경·소비자·건강·신제품 출시와 공개(자동차·휴대폰·가전·식품 등))",
     "entertainment": "연예 (방송·영화·음악·연예인·한류 콘텐츠)",
     "sports": "스포츠 (축구·야구·농구·배구·골프·e스포츠·올림픽 등 경기·선수·구단 소식)",
     "issue": "이슈 (사건·사고·재난 등 실시간 화제, 그리고 위 어느 분류에도 맞지 않는 화제)",
@@ -415,8 +415,39 @@ def person_photo(name, role, context=None):
         return None, ""
 
 
-def stock_image(query):
-    """무료 자료사진(Pexels, 상업적 이용 가능). 반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
+MODEL_REF = [None]   # 이번 실행에서 쓰는 Gemini 모델 (사진 검사용)
+
+PHOTO_CHECK = """너는 신문사 사진 데스크다. 아래 기사 제목에 이 자료사진을 '대표 사진'으로 붙여도 되는지 판단한다.
+기사 제목: {title}
+
+다음 중 하나라도 해당하면 안 된다(ok=false):
+1. 자동차·휴대폰·가전·의류·음료 등 특정 회사의 제품으로 알아볼 수 있는 물건이 크게 보임 (로고·엠블럼·특징적인 앞모양·디자인으로 브랜드를 알 수 있음). 기사 속 제품·회사와 다른 브랜드면 독자가 착각하므로 절대 안 됨
+2. 회사·브랜드 로고, 간판, 상표가 읽힐 정도로 보임
+3. 얼굴을 알아볼 수 있는 사람이 사진의 주인공처럼 크게 나옴 (기사 속 인물로 오해할 수 있음)
+4. 다른 나라임이 분명한 장소·국기·글자가 기사 내용과 맞지 않게 보임
+5. 사진 속 글자가 많거나, 기사 분위기와 크게 어긋남 (사고 기사에 웃는 장면 등)
+
+일반적인 풍경·건물·도로 원경·사물·손·뒷모습처럼 특정 회사나 인물로 오해할 여지가 없으면 ok=true.
+JSON 하나만: {{"ok": true 또는 false, "reason": "한 줄"}}"""
+
+
+def photo_ok(data, title):
+    """자료사진이 기사에 붙어도 되는지 Gemini가 사진을 보고 판단 (확인 못 하면 안 씀)"""
+    if not MODEL_REF[0]:
+        return False, "검사 모델 없음"
+    try:
+        res = gemini_json(MODEL_REF[0], {"contents": [{"parts": [
+            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(data).decode()}},
+            {"text": PHOTO_CHECK.format(title=title)}]}],
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}})
+        return bool(res.get("ok")), str(res.get("reason", ""))[:80]
+    except Exception as e:
+        return False, "검사 실패: " + mask(str(e))[:60]
+
+
+def stock_image(query, title=""):
+    """무료 자료사진(Pexels, 상업적 이용 가능). 사진마다 Gemini가 '오해 소지(다른 브랜드 제품·로고·인물 얼굴)'를 검사.
+    반환: (이미지 데이터, 사진 설명) 또는 (None, '')"""
     if not PEXELS_KEY or not query:
         return None, ""
     try:
@@ -430,13 +461,22 @@ def stock_image(query):
         log("  자료사진 검색 오류:", str(e)[:120])
         return None, ""
     used = set(load_state_images())
+    tried = 0
     for p in photos:
         if str(p.get("id")) in used:      # 같은 사진 반복 사용 방지
             continue
+        if tried >= 5:
+            break
         data = fetch_photo(p["src"].get("large2x") or p["src"]["large"])
-        if data:
-            remember_image(str(p["id"]))
-            return data, f"자료사진=Pexels({p.get('photographer', '')})"
+        if not data:
+            continue
+        tried += 1
+        ok, why = photo_ok(data, title or query)
+        if not ok:
+            log(f"  자료사진 탈락: {why}")
+            continue
+        remember_image(str(p["id"]))
+        return data, f"자료사진=Pexels({p.get('photographer', '')})"
     return None, ""
 
 
@@ -526,7 +566,7 @@ def featured_image(title, dept, contents_html, page_url, summary="", allow_verti
                 return store_image(data), cap, False
             except Exception as e:
                 log("  인물 사진 저장 실패:", mask(str(e))[:150])
-    data, cap = stock_image(query)
+    data, cap = stock_image(query, title)
     if data:
         try:
             url = store_image(data)
@@ -727,7 +767,7 @@ PROMPT = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기�
 {cats}
 
 [출력] 아래 JSON 하나만 출력:
-{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["핵심어1", "핵심어2", "핵심어3"], "image_query": "자료사진 검색어(영어 2~4단어, 기사 주제를 나타내는 일반적인 장면·사물. 사람 이름·회사명·브랜드 금지. 예: korean palace tourists, airplane runway, stock market screen)"}}
+{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["핵심어1", "핵심어2", "핵심어3"], "image_query": "자료사진 검색어(영어 2~4단어, 기사 주제를 나타내는 일반적인 장면·사물. 사람 이름·회사명·브랜드 금지. 예: korean palace tourists, airplane runway, stock market screen. 특정 회사 제품 기사(자동차·휴대폰 등)는 그 제품 대신 배경 장면으로: 예 자동차 신차 기사 → car showroom interior blur, city road traffic night)"}}
 
 [보도자료]
 부처: {dept}
@@ -1082,10 +1122,10 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
 7. 해외 스포츠·해외 연예처럼 한국 독자와 관련이 적은 화제는 한국 선수·한국 팀·한국 작품이 관련된 경우에만 쓰고, 아니면 skip한다.
 
-[분류] category는 다음 중 기사 내용에 가장 맞는 하나의 영문 슬러그 (날씨는 life, 스포츠 경기·선수는 sports, 연예인·방송은 entertainment, 교통사고·화재 같은 사건·사고는 issue):
+[분류] category는 다음 중 기사 내용에 가장 맞는 하나의 영문 슬러그 (날씨·신제품 출시(자동차·휴대폰 등)는 life, 스포츠 경기·선수는 sports, 연예인·방송은 entertainment, 교통사고·화재 같은 사건·사고는 issue):
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
 
 [언론 보도 모음]
 {body}
@@ -1102,7 +1142,7 @@ PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지)"}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)"}}
 
 [데이터]
 {body}
@@ -1257,6 +1297,7 @@ def main():
     try:
         wp_check()
         model = pick_model()
+        MODEL_REF[0] = model
         log(f"[Gemini] 사용할 모델: {model}")
     except Exception as e:
         log("❌ 연결 실패:", mask(str(e)))
