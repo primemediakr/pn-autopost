@@ -568,3 +568,35 @@
 ▶ (trend) 매일신문·쿠키뉴스·중도일보 | 외국인
   → 제외: AI가 제외 판단: 공통 사실이 부족해 3문단을 채울 수 없음 (제시된 보도 중 쿠키뉴스는 차단 페이지이고 중도일보는 제목만 존재하여 둘 이상 언론의 공통 사실이 경산시의 장려상 수상 외에 전무함)
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 20:35 실행 =====
+모드: run / 2026-12-16 20:29 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 26건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 7건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 4건
+[부처 보도자료] 후보 21건
+[기상특보] 후보 1건
+❌ [영화 박스오피스] 실패: HTTPSConnectionPool(host='www.kobis.or.kr', port=443): Max retries exceeded with url: /kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=***&targetDt=20261215 (Caused by Connect
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 27건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (policy) 해양수산부 | 부산항 컨테이너 연간 물동량 '2500만 TEU' 돌파…개항 후 최초
+  원문 대조 검수 통과
+  사진: 원문 사진 사용
+  ✅ 발행: https://pnews.co.kr/?p=183
+▶ (policy) 정부 | 2030년까지 바이오 거점 클러스터 최대 5곳 지정…혁신생태계 구축
+  원문 대조 검수 통과
+  사진: 원문 사진 사용
+  ✅ 예약(20:49): https://pnews.co.kr/?p=184
+▶ (policy) 교육부 | 교육현장 AI 윤리원칙 개정…학생·교사 등 행동 기준 구체화
+  원문 대조 검수 통과
+  사진: 원문 사진 사용
+  ✅ 예약(21:04): https://pnews.co.kr/?p=185
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 3건 / 출처별 {'policy': 3}
