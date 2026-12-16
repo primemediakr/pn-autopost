@@ -798,6 +798,8 @@ def records(text):
     """XML이든 JSON이든 '제목이 있는 항목'들을 dict 목록으로 뽑아냄"""
     text = (text or "").strip()
     out = []
+    if not text or text[:200].lower().startswith(("<!doctype", "<html")) or "<html" in text[:300].lower():
+        return out   # 빈 응답·오류 페이지는 '자료 없음'으로 처리
     if text.startswith("{") or text.startswith("["):
         def walk(o):
             if isinstance(o, dict):
@@ -1098,6 +1100,41 @@ def write_any(model, src):
     return gemini_json(model, body)
 
 
+FACT_PROMPT = """너는 신문사 교열·팩트체크 담당이다. 아래 [기사]가 [근거 자료]에 있는 사실만으로 쓰였는지 검사한다.
+
+다음은 '문제'로 본다:
+1. 사람 이름·직함·소속, 기관·회사·팀 이름이 근거 자료와 다르거나 근거에 없음
+2. 숫자·금액·비율·날짜·순위가 근거와 다름
+3. 근거에 없는 사실·주장·인용문·평가를 지어냄
+4. 누가 한 말·행동인지 바뀜, 원인·결과를 근거와 다르게 단정
+5. 제목이 본문·근거보다 과장되거나 사실과 다름
+
+다음은 문제가 아니다: 같은 뜻을 다른 말로 바꿔 쓴 것, 문장 순서를 바꾼 것, 근거에 있는 내용을 요약·생략한 것, '~했다고 밝혔다' 같은 전달 표현.
+
+JSON 하나만 출력: {{"ok": true 또는 false, "problems": ["문제를 한 줄씩, 없으면 빈 목록"]}}
+
+[근거 자료]
+{source}
+
+[기사]
+제목: {title}
+{body}
+"""
+
+
+def fact_check(model, art, src):
+    """기사를 근거 자료와 한 번 더 대조. 반환: 문제 목록 (빈 목록이면 통과). Gemini 오류면 예외."""
+    source = (src["title"] + "\n" + src.get("subtitle", "") + "\n" + src["body"])[:14000]
+    body = "\n".join(art.get("paragraphs", []))
+    prompt = FACT_PROMPT.format(source=source, title=art.get("title", ""), body=body)
+    res = gemini_json(model, {"contents": [{"parts": [{"text": prompt}]}],
+                              "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}})
+    if isinstance(res, dict) and res.get("ok") is True:
+        return []
+    probs = res.get("problems") if isinstance(res, dict) else None
+    return [str(p) for p in (probs or ["검수 결과를 읽지 못함"])][:5]
+
+
 def check(art, src):
     """문제가 있으면 이유 목록 (있으면 그 기사는 올리지 않음)"""
     if art.get("skip"):
@@ -1263,6 +1300,18 @@ def main():
         dup = is_dup(art.get("title", ""), recent) if src["kind"] != "data" else None
         if dup:
             problems.append(f"이미 비슷한 기사 있음: {dup[:40]}")
+        if not problems and src["kind"] != "data":
+            try:
+                fc = fact_check(model, art, src)
+            except Exception as e:
+                log("  원문 대조 검수 못 함(다음 실행 때 다시):", mask(str(e))[:150])
+                if GEMINI_FAILS[0] >= 2:
+                    break
+                continue
+            if fc:
+                problems += ["원문 대조 검수: " + p for p in fc]
+            else:
+                log("  원문 대조 검수 통과")
         if problems:
             log("  → 제외:", "; ".join(problems)[:300])
             done.append(src["sid"])
