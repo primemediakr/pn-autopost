@@ -537,3 +537,34 @@
   ✅ 예약(19:12): https://pnews.co.kr/?p=179
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 3건 / 출처별 {'policy': 3}
+
+===== 19:40 실행 =====
+모드: run / 2026-12-16 19:34 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261215&endDate=20261216 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261215&end_date=20261216&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 26건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) SPOTV NEWS·머니투데이 | 강백호
+  → 제외: AI가 제외 판단: 키워드 '강백호'에 대해 두 언론이 공통으로 다룬 사실이 전혀 없어 3문단을 구성할 수 없음
+▶ (trend) 문화일보·경향신문 | 한준호 행정안전부 장관 임명 강행과 여야 대치 상황에 대한 최신 소식을 알려줘
+  → 제외: AI가 제외 판단: 두 매체가 공통으로 보도한 사실이 '이재명 대통령이 14일 한준호 행정안전부 장관을 임명했다'는 내용 외에는 거의 없어 3문단을 채울 수 없음
+▶ (trend) 동아일보·기후에너지데이터뱅크·경기일보 | 밍크고래
+  → 제외: AI가 제외 판단: 동아일보 기사는 제목 외에 본문 내용이 전혀 없어, 경기일보와의 공통 사실이 제목 수준의 단편적 정보(인천 바다 혼획, 7.5m 밍크고래, 포항 1.1억 위판)에 불과하여 기사 본문 3문단을 채울 수 없음
+▶ (trend) 조선일보·KBS 뉴스·MBC 뉴스 | 노종면
+  → 제외: AI가 제외 판단: 화제 키워드 '노종면'에 대한 보도 내용이 제공된 언론 기사 모음에 전혀 언급되어 있지 않으며, 공통 사실로 3문단을 작성할 수 없음
+▶ (trend) 뉴시스·머니투데이·매일경제 | 김영옥
+  원문 대조 검수 통과
+  인물 사진: '김영옥' 이름이 같은 사람이 6명이라 쓰지 않음 (동명이인 방지)
+  사진: 원문 사진이 없어 자료사진 사용 (film studio camera setup)
+  ✅ 발행: https://pnews.co.kr/?p=182
+▶ (trend) 매일신문·쿠키뉴스·중도일보 | 외국인
+  → 제외: AI가 제외 판단: 공통 사실이 부족해 3문단을 채울 수 없음 (제시된 보도 중 쿠키뉴스는 차단 페이지이고 중도일보는 제목만 존재하여 둘 이상 언론의 공통 사실이 경산시의 장려상 수상 외에 전무함)
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
