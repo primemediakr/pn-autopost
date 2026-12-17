@@ -760,14 +760,14 @@ PROMPT = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기�
 3. 첫 문장은 "누가(부처) 무엇을 했다/한다"로 시작하는 리드. 이어서 핵심 내용, 세부 내용, 일정·신청 방법 순서.
 4. 문체: 객관적 기사체(~했다, ~밝혔다, ~이다). 홍보 문구·과장 표현 금지. 보도자료 문장을 그대로 베끼지 말고 기사 문장으로 다시 쓴다.
 5. 인용은 보도자료에 실제로 있는 발언만, 따옴표 안 문구는 그대로.
-6. 제목은 핵심 내용을 담아 40자 이내. 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지.
+6. 제목은 검색에 잘 걸리게 쓴다: 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 무엇이 어떻게 됐는지(숫자·금액·대상·날짜·결과)를 구체적으로 담는다. 22~38자. 신청 방법·대상·금액·일정처럼 독자가 바로 궁금해할 정보가 있으면 제목에 넣는다. '관련 소식', '~에 대해' 같은 막연한 표현, '충격·경악·결국·이것' 같은 낚시 표현, 물음표 제목, 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지.
 7. 본문 4~8문단, 문단당 1~3문장.
 
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
 [출력] 아래 JSON 하나만 출력:
-{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["핵심어1", "핵심어2", "핵심어3"], "image_query": "자료사진 검색어(영어 2~4단어, 기사 주제를 나타내는 일반적인 장면·사물. 사람 이름·회사명·브랜드 금지. 예: korean palace tourists, airplane runway, stock market screen. 특정 회사 제품 기사(자동차·휴대폰 등)는 그 제품 대신 배경 장면으로: 예 자동차 신차 기사 → car showroom interior blur, city road traffic night)"}}
+{{"title": "기사 제목", "summary": "목록에 보일 요약 1~2문장(80자 안팎)", "paragraphs": ["문단1", "문단2", "..."], "category": "슬러그", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어(영어 2~4단어, 기사 주제를 나타내는 일반적인 장면·사물. 사람 이름·회사명·브랜드 금지. 예: korean palace tourists, airplane runway, stock market screen. 특정 회사 제품 기사(자동차·휴대폰 등)는 그 제품 대신 배경 장면으로: 예 자동차 신차 기사 → car showroom interior blur, city road traffic night)"}}
 
 [보도자료]
 부처: {dept}
@@ -840,7 +840,7 @@ def save_state(ids):
 HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨", "투신", "성폭", "성범죄", "성추행", "성착취",
                 "성매매", "강간", "불법촬영", "아동학대", "미성년", "초등학생", "중학생", "고등학생", "학폭", "학교폭력"]
 
-PER_RUN = {"policy": 3, "ministry": 3, "mofa": 1, "weather": 1, "trend": 3, "movie": 1, "stage": 1}
+PER_RUN = {"policy": 2, "ministry": 2, "mofa": 1, "weather": 1, "trend": 2, "movie": 1, "stage": 1}
 
 
 def http_get(url, params=None, timeout=40, tries=3):
@@ -890,20 +890,44 @@ def records(text):
     return out
 
 
+BODY_HINT = re.compile(r"articlebody|article_body|article-body|articleBody|article_txt|article_view|article-view|"
+                       r"news_body|news-body|news_view|newsview|news_cnt|newsct|view_con|view-con|view_content|"
+                       r"story-news|story_body|art_txt|cont_area|par|article_content|article-content|dic_area|text_area", re.I)
+
+
 def page_text(url):
-    """원문 페이지에서 본문 글자만 대략 추출 (본문이 API에 없을 때)"""
+    """원문 페이지에서 본문 글자 추출. 여러 방법 중 가장 긴 본문을 고름
+    (JSON-LD articleBody → 본문 상자(id/class 이름) → <article> → <p> 묶음 → 요약 메타)"""
     try:
         r = http_get(url, timeout=30)
+        if not r.encoding or r.encoding.lower() in ("iso-8859-1", "ascii"):
+            r.encoding = r.apparent_encoding or "utf-8"
         h = r.text
+        cands = []
+        for m in re.finditer(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', h):
+            for b in re.findall(r'"articleBody"\s*:\s*"((?:\\.|[^"\\])*)"', m.group(1)):
+                try:
+                    cands.append(json.loads('"' + b + '"'))
+                except Exception:
+                    pass
+        for m in re.finditer(r'(?is)<(div|section|article)([^>]*)>', h):
+            attrs = m.group(2)
+            if "itemprop=\"articleBody\"" in attrs or BODY_HINT.search(" ".join(re.findall(r'(?:id|class)=["\']([^"\']+)', attrs))):
+                chunk = h[m.end():m.end() + 60000]
+                end = re.search(r"(?is)</(div|section|article)>\s*(?:<!--[^>]*-->\s*)*</(div|section|article)>", chunk)
+                cands.append(to_text(chunk[:end.start()] if end else chunk[:20000]))
         m = re.search(r"(?is)<article[^>]*>(.*?)</article>", h)
-        if m and len(to_text(m.group(1))) > 300:
-            return to_text(m.group(1)), h
+        if m:
+            cands.append(to_text(m.group(1)))
         paras = [to_text(x) for x in re.findall(r"(?is)<p[^>]*>(.*?)</p>", h)]
-        txt = "\n".join(x for x in paras if len(x) > 30)
+        cands.append("\n".join(x for x in paras if len(x) > 30))
+        cands = [re.sub(r"\s{3,}", "\n", c).strip() for c in cands if c]
+        txt = max(cands, key=len) if cands else ""
         if len(txt) < 200:
             m = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:)?description["\'][^>]+content=["\']([^"\']+)', h, re.I)
-            txt = html.unescape(m.group(1)) if m else txt
-        return txt, h
+            if m and len(html.unescape(m.group(1))) > len(txt):
+                txt = html.unescape(m.group(1))
+        return txt[:6000], h
     except Exception:
         return "", ""
 
@@ -1062,6 +1086,24 @@ def src_stage():
              "photo_caption": f"포스터=공연예술통합전산망(KOPIS) 제공", "hint": "entertainment", "limit_key": "stage"}]
 
 
+HOT_WORDS = ("지원금", "지급", "신청", "접수", "인상", "인하", "세금", "연말정산", "환급", "연금", "건강보험", "부동산", "아파트",
+             "대출", "금리", "청년", "청약", "할인", "무료", "수당", "요금", "시행", "변경", "단속", "과태료", "일정", "최대",
+             "소득", "일자리", "채용", "휴일", "교통", "KTX", "GTX", "물가", "전기", "가스", "의료", "병원", "날씨", "한파", "폭설")
+
+
+def demand_score(src):
+    """독자 수요 점수: 검색 화제(트렌드)는 검색량, 보도자료는 생활에 직접 닿는 단어가 많을수록 높게"""
+    kind = src.get("kind")
+    if kind == "trend":
+        t = src.get("traffic", 0) or 0
+        return 100 + min(60, len(str(t)) * 10)          # 1천+ → 140, 1만+ → 150, 10만+ → 160
+    text = src.get("title", "") + " " + src.get("subtitle", "")
+    hits = sum(1 for w in HOT_WORDS if w in text)
+    if kind == "data":
+        return 90 if src.get("limit_key") == "weather" else 70
+    return 60 + min(40, hits * 12)
+
+
 def src_trends():
     """구글 트렌드 실시간 인기 검색어 → 서로 다른 언론 2곳 이상이 보도한 주제만"""
     r = http_get("https://trends.google.com/trending/rss", params={"geo": "KR"})
@@ -1072,6 +1114,10 @@ def src_trends():
         kw = (item.findtext("title") or "").strip()
         if not kw or any(w in kw for w in HARD_EXCLUDE):
             continue
+        traffic = 0
+        for n in item.iter():
+            if n.tag.endswith("approx_traffic"):
+                traffic = int(re.sub(r"[^0-9]", "", n.text or "") or 0)
         news = []
         for n in item.iter():
             if n.tag.endswith("news_item"):
@@ -1085,11 +1131,13 @@ def src_trends():
                         s = c.text or ""
                 if u and s:
                     news.append((t, u, s))
+        # 근거는 한국어 보도만 사용 (해외 경기·해외 이슈도 한국 언론 2곳 이상이 다뤘으면 기사로 씀)
+        news = [x for x in news if re.search(r"[가-힣]", x[0] or "")]
         outlets = {s for _, _, s in news}
         if len(outlets) < 2:
             continue
         texts, used = [], []
-        for t, u, s in news[:4]:
+        for t, u, s in news[:6]:
             txt, _ = page_text(u)
             if len(txt) > 150:
                 texts.append(f"[{s}] {t}\n{txt[:2500]}")
@@ -1099,9 +1147,11 @@ def src_trends():
         out.append({"sid": f"trend:{datetime.now(KST):%Y%m%d}:{kw}", "kind": "trend",
                     "dept": "·".join(dict.fromkeys(s for s, _ in used)), "title": kw, "subtitle": "",
                     "date": datetime.now(KST).strftime("%Y%m%d"), "body": "\n\n".join(texts), "url": used[0][1],
-                    "urls": used, "html": "", "credit": "", "photo_caption": "", "limit_key": "trend"})
-        if len(out) >= 6:
+                    "urls": used, "html": "", "credit": "", "photo_caption": "", "limit_key": "trend",
+                    "traffic": traffic})
+        if len(out) >= 8:
             break
+    out.sort(key=lambda x: -x.get("traffic", 0))   # 검색량 많은 화제부터
     return out
 
 
@@ -1118,14 +1168,14 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
    - 일반인(공인이 아닌 사람)이나 수사·재판 중인 피의자의 실명·신상이 기사에 필요한 경우
    - 확인되지 않은 의혹·폭로·사생활(열애·결별 등은 소속사 등 당사자 측 공식 확인이 보도된 경우만 가능)
    - 공통 사실이 부족해 3문단을 채울 수 없는 경우
-5. 제목 40자 이내, 본문 3~6문단. '단독', '속보' 표기 금지.
+5. 제목은 검색에 잘 걸리게 쓴다: 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 무엇이 어떻게 됐는지(숫자·금액·대상·날짜·결과)를 구체적으로 담는다. 22~38자. 신청 방법·대상·금액·일정처럼 독자가 바로 궁금해할 정보가 있으면 제목에 넣는다. '관련 소식', '~에 대해' 같은 막연한 표현, '충격·경악·결국·이것' 같은 낚시 표현, 물음표 제목, 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지. 화제 키워드 '{title}'(또는 그 정식 명칭)를 제목 앞부분에 반드시 넣는다. 본문 3~6문단.
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
-7. 해외 스포츠·해외 연예처럼 한국 독자와 관련이 적은 화제는 한국 선수·한국 팀·한국 작품이 관련된 경우에만 쓰고, 아니면 skip한다.
+7. 해외 스포츠·해외 연예도 쓸 수 있다. 외국 선수·팀·리그 이름은 한국 언론 표기를 그대로 따른다.
 
 [분류] category는 다음 중 기사 내용에 가장 맞는 하나의 영문 슬러그 (날씨·신제품 출시(자동차·휴대폰 등)는 life, 스포츠 경기·선수는 sports, 연예인·방송은 entertainment, 교통사고·화재 같은 사건·사고는 issue):
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
 
 [언론 보도 모음]
 {body}
@@ -1142,7 +1192,7 @@ PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": [""], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)"}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)"}}
 
 [데이터]
 {body}
@@ -1312,6 +1362,7 @@ def main():
             sources += got
         except Exception as e:
             log(f"❌ [{name}] 실패:", mask(str(e))[:200])
+    sources.sort(key=lambda x: -demand_score(x))   # 독자 수요가 클 것 같은 기사부터
     if MODE == "test":
         for s_ in sources[:30]:
             log(f"  - ({s_['limit_key']}) [{s_['dept']}] {s_['title'][:50]} / 본문 {len(s_['body'])}자")
