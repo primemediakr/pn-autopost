@@ -418,3 +418,32 @@
   사진: 원문 사진이 없어 자료사진 사용 (office building corporate finance)
   ✅ 예약(12:41): https://pnews.co.kr/?p=232
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 13:30 실행 =====
+모드: run / 2026-12-17 13:28 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 15건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 8건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 0건
+[부처 보도자료] 후보 18건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 20건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 머니투데이·스포츠동아·스포츠경향 | 부부
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (television studio broadcast camera)
+  ✅ 발행: https://pnews.co.kr/?p=234
+▶ (trend) 경향신문·SBS 뉴스·문화일보 | 듄: 파트 3
+  → 제외: AI가 제외 판단: 화제 키워드 '듄: 파트 3'에 대한 보도 내용이 SBS 뉴스 한 곳에만 짧게 언급되어 있어 둘 이상의 언론이 공통으로 전한 사실이 부족하며 3문단을 채울 수 없음
+▶ (trend) 한국일보·한겨레 | 신진서
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (go board stones match)
+  ✅ 예약(13:44): https://pnews.co.kr/?p=235
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
