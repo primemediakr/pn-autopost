@@ -562,3 +562,39 @@
   ✅ 예약(17:17): https://pnews.co.kr/?p=247
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 3건 / 출처별 {'trend': 2, 'policy': 1}
+
+===== 17:44 실행 =====
+모드: run / 2026-12-17 17:36 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261216&endDate=20261217 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261216&end_date=20261217&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 30건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 스포츠경향·연합뉴스TV | 김도영
+  → 제외: AI가 제외 판단: 두 언론 보도 간 공통된 구체적 사실이 김도영의 소속팀(KIA 타이거즈)과 햄스트링 부상 이력, 연봉 계약 언급 등 일부 단편적인 내용에 불과하여 3문단을 채울 수 없음
+▶ (trend) BBS불교방송·MBC 뉴스·동아일보 | 종정
+  원문 대조 검수 통과
+  자료사진 탈락: 한국 전통 사찰(해인사/조계종) 양식이 아닌 중국풍 사찰 건축물로 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 한국 전통 사찰(조계종·해인사) 양식이 아닌 베트남 등 외국의 전통 목조 건축물로 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 한국 전통 사찰(조계종·해인사)이 아닌 동남아시아풍 건축 양식의 사찰이어서 기사 내용과 장소가 맞지 않습니다.
+  자료사진 탈락: 한국 전통 사찰(조계종/해인사)의 건축 양식이 아닌 중국 또는 일본풍의 이국적인 사찰 건축물로 기사 내용과 맞지 않습니다.
+  사진: 원문 사진이 없어 자료사진 사용 (buddhist temple quiet traditional)
+  ✅ 발행: https://pnews.co.kr/?p=250
+▶ (trend) 경향신문·문화일보·YTN | 쿠키 영상
+  → 제외: AI가 제외 판단: 화제 키워드 '쿠키 영상' 관련 내용은 문화일보 1곳에서만 단독 보도되었으며, 다른 언론(경향신문, YTN)에는 쿠키 영상 관련 사실이 전혀 언급되지 않아 둘 이상의 언론이 공통으로 전한 사실로 3문단을 채울 수 없습니다.
+▶ (trend) 경기일보·전자신문·서울경제 | 세탁기
+  → 제외: AI가 제외 판단: 제공된 보도 자료는 주방가전(냉장고, 인덕션, 레인지, 전자레인지, 식기세척기 등)에 관한 내용이며 화제 키워드인 '세탁기'에 대한 공통 사실이 전혀 존재하지 않음
+▶ (trend) 연합인포맥스·경향신문 | ai 버블
+  → 제외: AI가 제외 판단: 제공된 두 기사(국제결제은행 보고서 내용 분석 기사와 외부 칼럼) 간에 공통으로 교차 검증되는 구체적 사실이 부족하여 3문단 이상의 스트레이트 기사를 작성할 수 없음
+▶ (trend) 문화일보·더팩트·산경일보 | 노원구
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (solar panels green city park)
+  ✅ 예약(17:58): https://pnews.co.kr/?p=251
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
