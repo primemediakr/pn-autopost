@@ -1,0 +1,44 @@
+
+===== 00:39 실행 =====
+모드: run / 2026-12-18 00:27 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261217&endDate=20261218 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261217&end_date=20261218&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 1건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 서울경제·뉴시스 | 압구정동
+  → 제외: AI가 제외 판단: 화제 키워드 '압구정동'은 언론 보도 중 강남구 낙폭 확대 단지 예시로 한 번 언급되었을 뿐, 둘 이상의 언론이 공통으로 다룬 핵심 사실이 없어 3문단을 채울 수 없음
+▶ (trend) 매일경제 마켓·뉴시스 | 연구
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (laboratory science research technology)
+  ✅ 발행: https://pnews.co.kr/?p=283
+▶ (trend) 뉴스토마토·뉴스팟·씨원뉴스 | 노무현
+  → 제외: AI가 제외 판단: 제공된 보도들 중 뉴스토마토는 정동영 장관의 발언을 다루고 있으며, 뉴스팟과 씨원뉴스(만평)는 천주교정의평화연대의 페이스북 게시물에 관한 내용으로, 노무현 전 대통령을 키워드로 둘 이상의 언론이 공통으로 보도한 객관적 사실이 부족하여 3문단의 스트레이트 기사를 구성할 수 없음
+  중복(원문 제목) 제외: 정동원 ≈ 가수 정동원 콘서트 실황 영화 오는 24일 특별 상영
+▶ (trend) 동아일보·제민일보 | 수익률
+  → 제외: AI가 제외 판단: 동아일보는 제목(헤드라인)만 제시되고 본문이 전혀 없어, 제민일보와 공통으로 확인되는 사실이 부족해 3문단 이상의 기사를 구성할 수 없음
+▶ (trend) 중부일보·한국신용신문 | 검단신도시
+  → 제외: AI가 제외 판단: 두 언론이 다룬 도로 사업(중부일보: 아라동 중심상업지구~원당대로 소로 연결도로 개설사업, 한국신용신문: 인천공항고속도로 검단IC 및 검단~경명로 건설사업)이 서로 전혀 달라 공통된 사실이 부족해 3문단을 채울 수 없음
+▶ (trend) 연합뉴스·Chosunbiz | 편의점
+  → 제외: AI가 제외 판단: 연합뉴스는 연간 유통업계 결산 기사이고 조선비즈는 CU 편의점의 외국인 매출 집계 기사로, 두 언론이 공통으로 다루는 구체적 사실이 '편의점 등이 외국인 관광객의 주요 코스로 자리잡았다'는 수준에 불과하여 3문단을 채울 공통 사실이 부족함
+▶ (trend) 에너지경제신문·Chosunbiz | 스타필드 빌리지 청주
+  원문 대조 검수 통과
+  자료사진 탈락: 사진 속 매장 간판과 현수막에 중국어 글자가 선명하게 보여 한국의 스타필드 청주 관련 기사와 장소 배경이 맞지 않습니다.
+  자료사진 탈락: 해외 쇼핑몰의 'CHIPOTLE', 'SATURN' 등 특정 브랜드 간판과 외국어 문구가 명확히 보여 국내 개장 기사에 적합하지 않습니다.
+  자료사진 탈락: 해외 쇼핑몰의 그리스어 전광판 및 INTERSPORT, PULL&BEAR 등 해외 브랜드 간판이 뚜렷하게 보여 국내 스타필드 개장 기사에 부적합
+  사진: 원문 사진이 없어 자료사진 사용 (modern shopping mall interior)
+  ✅ 예약(00:52): https://pnews.co.kr/?p=284
+▶ (movie) 영화진흥위원회 | 20261217 일별 박스오피스
+  자료사진 탈락: 외국인 관객들의 얼굴이 비교적 뚜렷하게 부각되어 국내 박스오피스 기사의 대표 사진으로 쓰기에 오해의 소지가 있습니다.
+  자료사진 탈락: 얼굴을 명확히 알아볼 수 있는 일반 관객 인물들이 사진의 주인공처럼 정면으로 크게 부각되어 기사 속 특정 인물로 오해를 살 수 있습니다.
+  자료사진 탈락: 특정 일반 관객의 얼굴이 사진의 주인공처럼 크게 클로즈업되어 있어 기사 속 특정 인물로 오해될 소지가 있습니다.
+  사진: 원문 사진이 없어 자료사진 사용 (movie theater audience cinema)
+  ✅ 예약(01:07): https://pnews.co.kr/?p=285
+끝. 이번에 올린 기사 3건 / 출처별 {'trend': 2, 'movie': 1}
