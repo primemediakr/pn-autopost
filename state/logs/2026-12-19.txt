@@ -187,3 +187,31 @@
 ▶ (trend) 뉴스1·풋볼리스트·조선일보 | 바이에른 대 베르더
   → 제외: AI가 제외 판단: 공통 사실이 부족해 3문단을 채울 수 없는 경우
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 06:00 실행 =====
+모드: run / 2026-12-19 05:53 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261218&endDate=20261219 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261218&end_date=20261219&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 7건
+[발행 관리] 오늘 10건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+  중복(원문 제목) 제외: 트럼프 ≈ 대만, '트럼프의 지도자 미지지' 中 발표에 사실 왜곡 반발
+▶ (trend) Chosunbiz·경기일보·SBS 뉴스 | 김포시
+  원문 대조 검수 통과
+  자료사진 탈락: 한국의 부동산 경매 기사이나 서양 법복과 가발을 쓴 외국의 법정 연출 사진이어서 국내 상황 및 기사 내용에 맞지 않습니다.
+  자료사진 탈락: 영국식 법관 가발을 착용한 외국 법정 분위기의 인물 연출 사진으로 국내 부동산 경매 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 얼굴이 뚜렷한 인물이 중심에 크게 나오고 영미권 법관 복장(가발 등)으로 국내 부동산 경매 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 외국어 신문(DZIENNIK GAZETA PRAWNA) 및 외국어 법률 서적이 전면에 크게 노출되어 국내 아파트 경매 기사와 맞지 않습니다.
+  자료사진 탈락: 특정 인물의 얼굴이 사진 전면에 크게 부각되어 기사 속 인물로 오해할 수 있으며 법관 분장 연출이 기사 내용과 맞지 않습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 발행: https://pnews.co.kr/?p=378
+▶ (trend) 제민일보·Vietnam.vn | 라치오
+  → 제외: AI가 제외 판단: 경기 결과를 다룬 기사가 1개뿐이며, 다른 1개는 경기 전 프리뷰(예측) 기사로 공통된 사실 확인 내용이 부족해 3문단을 채울 수 없음
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
