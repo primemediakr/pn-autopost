@@ -254,3 +254,23 @@
 ▶ (trend) 전자신문·한국경제 | 와퍼
   → 제외: AI가 제외 판단: 키워드 '와퍼'에 관한 내용은 한국경제 기사 1곳에만 과거 사례로 짧게 언급되어 있을 뿐, 둘 이상의 언론이 공통으로 전한 사실이 전혀 없어 3문단 이상의 기사를 작성할 수 없습니다.
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 07:57 실행 =====
+모드: run / 2026-12-20 07:49 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261219&endDate=20261220 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261219&end_date=20261220&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 5건
+[발행 관리] 오늘 13건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) SPOTV NEWS·유스연합·머니투데이 | 롯데 자이언츠
+  → 제외: AI가 제외 판단: 제시된 세 언론 보도가 각각 다른 주제(최충연 은퇴, 롯데 기념 포토카드 출시, 터커 데이비슨 마이너 계약)를 다루고 있어 둘 이상의 언론이 공통으로 전한 사실이 전혀 없으므로 기사를 작성할 수 없음
+▶ (trend) 제민일보·머니투데이 | 왕즈이
+  → 제외: AI가 제외 판단: 화제 키워드 '왕즈이'에 대한 공통 사실이 제민일보의 1회 언급(조별리그에서 안세영에게 승리) 외에 머니투데이에는 전혀 언급되지 않아 3문단을 구성할 공통 사실이 부족함
+끝. 이번에 올린 기사 0건 / 출처별 {}
