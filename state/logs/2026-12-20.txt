@@ -75,3 +75,25 @@
   사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
   ✅ 예약(02:09): https://pnews.co.kr/?p=435
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 02:51 실행 =====
+모드: run / 2026-12-20 02:45 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261219&endDate=20261220 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261219&end_date=20261220&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 6건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 제민일보·포포투 | 리버풀 대 토트넘
+  → 제외: AI가 제외 판단: 제시된 기사 중 리버풀 대 토트넘에 관한 기사는 가상의 선수/감독 이적 상황(이라올라 리버풀 감독, 데제르비 토트넘 감독, 토날리·판헤케 토트넘 이적 등 사실과 다른 데이터)을 다룬 동일 언론사(제민일보)의 보도 2건뿐이며, 제3의 언론사(포포투)는 전혀 다른 경기(아스널 대 맨유)를 보도해 둘 이상의 서로 다른 언론이 공통으로 검증한 사실이 부족함
+▶ (trend) Vietnam.vn·포포투 | 리즈 유나이티드 대 풀럼
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (soccer stadium grass field)
+  ✅ 발행: https://pnews.co.kr/?p=437
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
