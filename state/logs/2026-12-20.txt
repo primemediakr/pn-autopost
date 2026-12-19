@@ -138,3 +138,37 @@
 [구글 트렌드] 후보 6건
 [발행 관리] 오늘 8건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 04:55 실행 =====
+모드: run / 2026-12-20 04:48 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261219&endDate=20261220 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261219&end_date=20261220&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+[발행 관리] 오늘 8건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 스포츠경향·Goal.com·스포츠조선 | 토트넘
+  원문 대조 검수 통과
+  자료사진 탈락: 기사 주인공(마이키 무어)이 아닌 다른 인물의 얼굴과 세리머니 모습이 사진의 중심에 크게 부각되어 독자에게 오해를 줄 수 있습니다.
+  자료사진 탈락: 유니폼 등판에 키릴 문자(러시아어 등) 이름이 뚜렷하게 적혀 있어 기사 내용(토트넘/독일/마이키 무어)과 맞지 않습니다.
+  자료사진 탈락: 얼굴이 뚜렷하게 보이는 특정 선수가 주인공으로 나와 있어 기사 속 인물인 마이키 무어로 오인될 소지가 있습니다.
+  자료사진 탈락: 토트넘 유망주 마이키 무어 관련 기사인데, 다른 일반인들의 얼굴이 전면에 크게 나오고 유니폼에 러시아어(СВОБОДА)가 적혀 있어 기사 내용과
+  자료사진 탈락: 기사 속 인물(남자 축구 선수 마이키 무어)이 아닌 다른 여성 축구 선수의 얼굴이 정면 주인공으로 크게 나와 오해를 유발할 수 있습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 발행: https://pnews.co.kr/?p=439
+▶ (trend) 싱글리스트·포포투 | 밀란 대 코모
+  원문 대조 검수 통과
+  자료사진 탈락: 오른쪽 필드 가장자리에 대형 Lay's(레이즈) 브랜드 로고가 뚜렷하게 노출되어 있어 부적절함
+  자료사진 탈락: 경기장 전광판 및 펜스 광고(caliente.mx) 등으로 멕시코 리그 경기장임이 확연히 드러나 이탈리아 세리에A 경기 기사와 맞지 않습니다.
+  자료사진 탈락: 이탈리아 세리에A 경기 기사이지만 브라질 축구 클럽(바이아)의 응원 깃발과 포르투갈어 문구가 선명하게 보입니다.
+  자료사진 탈락: 경기장 전광판과 광고판에 러시아어(키릴 문자)가 크게 노출되어 이탈리아 세리에A 경기 기사와 맞지 않습니다.
+  자료사진 탈락: 터키 페네르바체 경기장의 터키어 문구와 폭스바겐·아우디 등 브랜드 로고가 노출되어 이탈리아 세리에A 경기 기사와 맞지 않습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 예약(05:09): https://pnews.co.kr/?p=440
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
