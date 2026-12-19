@@ -660,3 +660,22 @@
   사진: 원문 사진이 없어 자료사진 사용 (hospital medical laboratory test)
   ✅ 예약(18:40): https://pnews.co.kr/?p=414
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 19:18 실행 =====
+모드: run / 2026-12-19 19:16 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 12건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 2건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 13건
+[부처 보도자료] 후보 25건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 7건
+[발행 관리] 오늘 36건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+끝. 이번에 올린 기사 0건 / 출처별 {}
