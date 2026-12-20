@@ -508,3 +508,38 @@
   사진: 원문 사진이 없어 자료사진 사용 (government office building hallway)
   ✅ 발행: https://pnews.co.kr/?p=465
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 14:58 실행 =====
+모드: run / 2026-12-20 14:51 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261219&endDate=20261220 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261219&end_date=20261220&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 7건
+[발행 관리] 오늘 26건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 인천일보·경기일보·아시아경제 | 북한이탈주민
+  → 제외: AI가 제외 판단: 제공된 언론 보도문 모음에 화제 키워드인 '북한이탈주민' 관련 내용이 전혀 없으며, 공통 사실로 3문단을 작성할 수 없습니다.
+▶ (trend) 메트로신문·위키트리 | 대게
+  → 제외: AI가 제외 판단: 제공된 보도 중 메트로신문만 '대게'(영덕대게라면) 관련 소식을 다루고 있으며, 위키트리 보도는 방어회에 관한 내용으로 두 언론 이상의 공통된 사실이 없어 기사를 작성할 수 없음
+▶ (trend) 경향신문·아시아경제·기호일보 | 경기장
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (sports court line indoor)
+  ✅ 발행: https://pnews.co.kr/?p=466
+▶ (trend) 인천일보·뉴스타운·한겨레 | 경기도교육감
+  → 제외: AI가 제외 판단: 화제 키워드인 '경기도교육감'과 관련해 둘 이상의 언론이 공통으로 보도한 사실이 부족하여 3문단을 구성할 수 없음 (뉴스타운만 안민석 경기도교육감 관련 행사를 단독 보도함)
+▶ (trend) 조세일보·MBC 뉴스·국제뉴스 | 박정훈
+  원문 대조 검수 통과
+  자료사진 탈락: 영국식 가발을 쓴 서양 법관의 모습으로, 한국 군사법원 및 국내 사법 관련 기사 내용과 문화적 배경이 맞지 않습니다.
+  자료사진 탈락: 특정 외국인 법관의 얼굴이 정면으로 크게 부각되어 기사 속 관련 인물로 오해할 소지가 있습니다.
+  자료사진 탈락: 국내 재판 관련 기사인데 특정 외국인 인물의 얼굴이 중심 인물로 크게 나와 관련 인물로 오해를 줄 수 있습니다.
+  자료사진 탈락: 얼굴을 명확히 알아볼 수 있는 인물이 크게 부각되어 있고, 서양식 법관 가발 등 국내 군사법원 기사 내용 및 분위기와 맞지 않습니다.
+  자료사진 탈락: 외국 법복을 입은 특정 외국인 인물의 얼굴이 정면으로 크게 나와 기사 속 관련 인물로 오해를 줄 수 있습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 예약(15:12): https://pnews.co.kr/?p=467
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
