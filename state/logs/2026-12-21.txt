@@ -229,3 +229,34 @@
 ▶ (trend) 뉴스와이어·제민일보·조선일보 | 레알마드리드
   → 제외: AI가 제외 판단: 화제 키워드인 레알마드리드에 대해 둘 이상의 언론이 공통으로 보도한 사실 정보가 부족하여 3문단을 구성할 수 없음
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 08:06 실행 =====
+모드: run / 2026-12-21 07:58 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261220&endDate=20261221 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261220&end_date=20261221&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 1건
+[구글 트렌드] 후보 7건
+[발행 관리] 오늘 10건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 매일경제·머니투데이·한국경제 | 배당
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (stock market trading board chart)
+  ✅ 발행: https://pnews.co.kr/?p=506
+▶ (trend) 뉴시스·뉴스1·매일경제 | 치어리더
+  → 제외: AI가 제외 판단: 공통 사실이 부족해 3문단을 채울 수 없고 소속사 등 공식 확인이 없는 SNS 기반 열애설
+▶ (trend) 연합뉴스·이데일리·뉴시스 | 이자
+  원문 대조 검수 통과
+  자료사진 탈락: 사진 속 영문 서류(신용카드 신청서 등)와 'Your credit card has arrived' 문구가 많고 눈에 띄며, 가계대출 총량 정책 
+  자료사진 탈락: 사진 속 서류에 'Platinum Credit Card' 등 영문 약관 텍스트가 크고 선명하게 보여 한국 가계대출 관련 기사의 대표 사진으로 부
+  자료사진 탈락: 국내 가계대출 관련 기사이나 영문 신용카드 신청서(Platinum Credit Card) 서식과 영문 텍스트가 명확하게 노출되어 기사 내용과 맞
+  자료사진 탈락: 사진 속 서류가 미국 은행 명세서(영문 고유명사 및 달러 표시)로 다른 나라임이 분명하게 드러나 국내 가계대출 기사와 맞지 않습니다.
+  자료사진 탈락: 미국 신용카드 약관 관련 영문 텍스트가 사진의 대부분을 차지하여 국내 가계대출 기사에 적합하지 않습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 예약(08:20): https://pnews.co.kr/?p=507
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
