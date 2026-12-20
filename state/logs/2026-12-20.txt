@@ -443,3 +443,36 @@
   사진: 원문 사진이 없어 자료사진 사용 (awards ceremony golden trophy)
   ✅ 예약(12:13): https://pnews.co.kr/?p=460
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 13:04 실행 =====
+모드: run / 2026-12-20 12:56 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261219&endDate=20261220 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261219&end_date=20261220&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 23건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 연합뉴스·뉴시스·MBC 뉴스 | 병역
+  원문 대조 검수 통과
+  자료사진 탈락: 국내 병역판정 관련 기사이나 외국인 의사와 환자의 얼굴이 선명하게 나와 기사 속 실제 인물로 오해할 수 있습니다.
+  자료사진 탈락: 벽에 걸린 스페인어 학위증 및 외국인 의사와 환자의 모습 등 해외 의료 환경임이 드러나 국내 병역판정 기사에 부적합합니다.
+  자료사진 탈락: 마스크를 썼으나 환자와 의사의 얼굴 및 인상착의가 크게 드러나 기사 속 실제 당사자로 오해할 소지가 있고, 배경의 외국어 액자 등 국내 병무청 
+  사진: 원문 사진이 없어 자료사진 사용 (military physical examination office)
+  ✅ 발행: https://pnews.co.kr/?p=462
+▶ (trend) 매일경제·서울신문·한국경제 | 백종원
+  원문 대조 검수 통과
+  인물 사진: '백종원' 이름이 같은 사람이 2명이라 쓰지 않음 (동명이인 방지)
+  자료사진 탈락: 푸드트럭에 'SHARK TANK', 'food network' 등 특정 방송·상표 로고가 선명하게 보이고 여러 인물의 얼굴이 뚜렷하게 부각되어 
+  자료사진 탈락: 일본어 간판 및 일본식 붕어빵(타이야키) 푸드트럭으로, 미국 LA 피자 푸드트럭이라는 기사 내용과 국가 및 업종이 전혀 맞지 않습니다.
+  자료사진 탈락: 기사 내용은 피자 푸드트럭이지만 사진은 버거 푸드트럭이며, 특정 상호와 상세한 메뉴판 글자가 지나치게 많이 노출됩니다.
+  자료사진 탈락: 기사는 미국 LA 푸드트럭에 관한 내용이나, 사진 속 트럭과 입간판에 일본어(후쿠이현 등) 및 일본 번호판이 선명하게 보여 장소와 내용이 맞지 
+  자료사진 탈락: 푸드트럭 상단에 'PARAGON'이라는 특정 상호 간판이 크게 보이고, 왼쪽 상단에도 'Lucknow' 등 다른 지역 간판이 보입니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 예약(13:18): https://pnews.co.kr/?p=463
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
