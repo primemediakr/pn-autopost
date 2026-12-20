@@ -132,3 +132,19 @@
 ▶ (trend) 비건뉴스·국제뉴스 | 숲
   → 제외: AI가 제외 판단: 제공된 보도들이 서로 다른 주제(비건뉴스의 숲 생태 연구 2건, 국제뉴스의 한국숲사랑총연합회 총회 1건)를 다루고 있어 둘 이상의 언론이 공통으로 전한 사실이 전혀 없어 3문단을 채울 수 없음
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 04:08 실행 =====
+모드: run / 2026-12-21 04:02 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261220&endDate=20261221 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261220&end_date=20261221&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 1건
+[구글 트렌드] 후보 2건
+[발행 관리] 오늘 8건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+끝. 이번에 올린 기사 0건 / 출처별 {}
