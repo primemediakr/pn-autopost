@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 대기했다가 시작해도 항상 최신 상태에서 시작 (이전 실행이 올린 기록·사진과 어긋나지 않게)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
