@@ -620,3 +620,34 @@
   ✅ 예약(06:25): https://pnews.co.kr/?p=608
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 06:21 실행 =====
+모드: run / 2026-12-22 06:17 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 6건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 2건
+[부처 보도자료] 후보 18건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 15건 / 예약 대기 1건 / 간격 15분 / 1회 최대 2건 / 하루 최대 50건
+[발행 관리] 지금 시각 기준 배분 17건 (화제 기사는 20건까지)
+▶ (trend) 한라일보·파이낸셜뉴스·제민일보 | 경마장
+  → 제외: AI가 제외 판단: 한라일보 기사 본문이 깨져 있고, 나머지 기사들 간에 공통으로 확인되는 사실 정보가 부족하여 3문단 이상의 기사를 구성할 수 없음
+▶ (trend) 이데일리·뉴시스·제민일보 | 억만장자
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (cryptocurrency finance office building)
+  ✅ 예약(06:40): https://pnews.co.kr/?p=609
+▶ (trend) 위키트리·비즈한국·Radio Free Asia | 광화문 마켓
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (christmas market night carousel)
+  ✅ 예약(06:55): https://pnews.co.kr/?p=610
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
