@@ -843,15 +843,65 @@ HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨
 PER_RUN = {"policy": 2, "ministry": 2, "mofa": 1, "weather": 1, "trend": 2, "movie": 1, "stage": 1}
 
 
+RELAY_HOSTS = ("apis.data.go.kr", "kobis.or.kr", "kopis.or.kr")   # 해외에서 접속이 자주 끊기는 국내 공공 API
+RELAY_STATE = {"direct_down": set(), "relay_down": False}
+
+
+class _Relayed:
+    """국내 서버(워드프레스)를 거쳐 받은 응답. requests 응답처럼 쓸 수 있게 필요한 것만 흉내"""
+    def __init__(self, status, raw):
+        self.status_code, self.content = status, raw
+        self.encoding = self.apparent_encoding = "utf-8"
+
+    @property
+    def text(self):
+        return self.content.decode(self.encoding or "utf-8", "replace")
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def relay_get(url, params=None):
+    """직접 접속이 안 될 때 우리 워드프레스 서버(국내)를 거쳐 받기"""
+    full = requests.Request("GET", url, params=params).prepare().url
+    auth = base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode()
+    r = requests.post(f"{WP_URL}/", params={"rest_route": "/pn/v1/relay"}, json={"url": full},
+                      headers={"X-PN-Auth": auth, "User-Agent": UA}, timeout=(20, 60), allow_redirects=False)
+    if r.status_code != 200:
+        raise RuntimeError(f"국내 서버 경유 실패 {r.status_code}: {r.text[:160]}")
+    d = r.json()
+    return _Relayed(int(d.get("status", 0)), base64.b64decode(d.get("body", "")))
+
+
 def http_get(url, params=None, timeout=40, tries=3):
+    host = re.sub(r"^https?://([^/]+).*", r"\1", url).lower()
+    relayable = any(host.endswith(h) for h in RELAY_HOSTS) and bool(WP_USER and WP_PASS)
+    if relayable and host in RELAY_STATE["direct_down"] and not RELAY_STATE["relay_down"]:
+        try:                                  # 이번 실행에서 이미 직접 접속이 막힌 곳 → 바로 경유
+            return relay_get(url, params)
+        except Exception as e:
+            RELAY_STATE["relay_down"] = True
+            log("  (국내 서버 경유도 실패)", mask(str(e))[:140])
     last = None
     for i in range(tries):
         try:
-            r = requests.get(url, params=params, headers={"User-Agent": UA}, timeout=timeout)
+            r = requests.get(url, params=params, headers={"User-Agent": UA},
+                             timeout=(12, timeout) if relayable else timeout)
             return r
         except Exception as e:
             last = e
+            if relayable and not RELAY_STATE["relay_down"]:
+                break                          # 기다리며 재시도하는 대신 국내 서버 경유로
             time.sleep(4 * (i + 1))
+    if relayable and not RELAY_STATE["relay_down"]:
+        RELAY_STATE["direct_down"].add(host)
+        try:
+            r = relay_get(url, params)
+            log(f"  ({host} 직접 접속 실패 → 국내 서버 경유로 받음)")
+            return r
+        except Exception as e:
+            RELAY_STATE["relay_down"] = True
+            log("  (국내 서버 경유도 실패)", mask(str(e))[:140])
     raise last
 
 
