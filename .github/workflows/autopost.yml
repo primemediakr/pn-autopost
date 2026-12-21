@@ -2,8 +2,8 @@ name: 자동 발행
 
 on:
   schedule:
-    # 24시간 매시간 17분 실행. 기사 간격·상한은 publish.py에서 관리
-    - cron: "17,47 * * * *"
+    # 15분마다 실행 요청(깃허브가 일부를 건너뛰어도 30분 안에는 돌도록). 기사 간격·상한은 publish.py에서 관리
+    - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -44,7 +44,7 @@ jobs:
       - name: 기사 만들기·올리기
         env:
           MODE: ${{ github.event_name == 'schedule' && vars.SCHEDULE_MODE || inputs.mode }}
-          MAX_POSTS: ${{ inputs.max_posts || '3' }}
+          MAX_POSTS: ${{ inputs.max_posts || '2' }}
           WP_URL: https://pnews.co.kr
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
