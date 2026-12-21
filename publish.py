@@ -826,6 +826,38 @@ def load_state():
         return []
 
 
+def revive_git_failed(done):
+    """사진 올리기(git) 오류 때문에 '이미지가 없어 제외'로 빠진 오늘의 화제는 한 번만 다시 시도하게 되살림.
+    (기사 자체의 문제가 아니라 저장소 사정으로 빠진 것이므로)"""
+    base = os.path.dirname(STATE_FILE)
+    today = datetime.now(KST)
+    try:
+        text = open(os.path.join(base, "logs", today.strftime("%Y-%m-%d") + ".txt"), encoding="utf-8").read()
+    except Exception:
+        return done
+    mark = os.path.join(base, "revived.json")
+    try:
+        revived = json.load(open(mark, encoding="utf-8"))
+    except Exception:
+        revived = []
+    n = 0
+    for block in re.split(r"\n(?=▶ )", text):
+        m = re.match(r"▶ \(trend\) .* \| (.+)", block)
+        if not m or "저장 실패: Command" not in block or "이미지가 없어 제외" not in block:
+            continue
+        sid = f"trend:{today:%Y%m%d}:{m.group(1).strip()}"
+        if sid in done and sid not in revived:
+            done.remove(sid)
+            revived.append(sid)
+            n += 1
+    if n:
+        with open(mark, "w", encoding="utf-8") as f:
+            json.dump(revived[-200:], f, ensure_ascii=False)
+        save_state(done)
+        log(f"[발행 관리] 사진 저장 오류로 빠졌던 화제 {n}건을 다시 시도 대상으로 되돌림")
+    return done
+
+
 def save_state(ids):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(ids[-3000:], f, ensure_ascii=False, indent=0)
@@ -1200,7 +1232,7 @@ def src_trends():
                     "date": datetime.now(KST).strftime("%Y%m%d"), "body": "\n\n".join(texts), "url": used[0][1],
                     "urls": used, "html": "", "credit": "", "photo_caption": "", "limit_key": "trend",
                     "traffic": traffic})
-        if len(out) >= 8:
+        if len(out) >= 20:   # 후보를 넉넉히 (걸러지는 화제가 많아 8건으로는 금방 바닥남)
             break
     out.sort(key=lambda x: -x.get("traffic", 0))   # 검색량 많은 화제부터
     return out
@@ -1421,7 +1453,7 @@ def main():
         return
 
     backfill_images()
-    done = load_state()
+    done = revive_git_failed(load_state())
     recent = recent_posts()
     publish_overdue(recent)
     today_kst = datetime.now(KST).date()
