@@ -142,3 +142,7 @@
   ✅ 예약(01:33): https://pnews.co.kr/?p=593
   시간대 배분량을 다 씀 → 일반 기사는 다음 실행에서 (화제 기사만 우선)
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 01:11 실행 =====
+모드: run / 2026-12-22 01:10 KST
+❌ 연결 실패: HTTPSConnectionPool(host='pnews.co.kr', port=443): Max retries exceeded with url: /?context=edit&rest_route=%2Fwp%2Fv2%2Fusers%2Fme (Caused by NameResolutionError("HTTPSConnection(host='pnews.co.kr', port=443): Failed to resolve 'pnews.co.kr' ([Errno -5] No address associated with hostname)"))
