@@ -1168,7 +1168,7 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
    - 일반인(공인이 아닌 사람)이나 수사·재판 중인 피의자의 실명·신상이 기사에 필요한 경우
    - 확인되지 않은 의혹·폭로·사생활(열애·결별 등은 소속사 등 당사자 측 공식 확인이 보도된 경우만 가능)
    - 공통 사실이 부족해 3문단을 채울 수 없는 경우
-5. 제목은 검색에 잘 걸리게 쓴다: 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 무엇이 어떻게 됐는지(숫자·금액·대상·날짜·결과)를 구체적으로 담는다. 22~38자. 신청 방법·대상·금액·일정처럼 독자가 바로 궁금해할 정보가 있으면 제목에 넣는다. '관련 소식', '~에 대해' 같은 막연한 표현, '충격·경악·결국·이것' 같은 낚시 표현, 물음표 제목, 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지. 화제 키워드 '{title}'(또는 그 정식 명칭)를 제목 앞부분에 반드시 넣는다. 본문 3~6문단.
+5. 제목은 검색에 잘 걸리게 쓴다: 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 무엇이 어떻게 됐는지(숫자·금액·대상·날짜·결과)를 구체적으로 담는다. 22~38자. 신청 방법·대상·금액·일정처럼 독자가 바로 궁금해할 정보가 있으면 제목에 넣는다. '관련 소식', '~에 대해' 같은 막연한 표현, '충격·경악·결국·이것' 같은 낚시 표현, 물음표 제목, 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지. 화제 키워드 '{title}'(또는 그 정식 명칭)를 제목 앞부분에 반드시 넣는다. 키워드가 영문 소문자로 주어져도 제목에는 한국 언론의 정식 표기를 쓴다(예: 'kt'→'KT', 'lg'→'LG', 'vi'→'VI', 'pga'→'PGA'). 본문 3~6문단.
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
 7. 해외 스포츠·해외 연예도 쓸 수 있다. 외국 선수·팀·리그 이름은 한국 언론 표기를 그대로 따른다.
 
@@ -1265,7 +1265,7 @@ def check(art, src):
 
 # ================================================================ 중복 방지 · 발행 간격
 GAP_MIN = int(os.environ.get("GAP_MIN", "15"))        # 기사 사이 최소 간격(분)
-RUN_CAP = int(os.environ.get("RUN_CAP", "3"))         # 한 번 실행에 최대 기사 수
+RUN_CAP = int(os.environ.get("RUN_CAP", "2"))         # 한 번 실행에 최대 기사 수 (자주 돌리는 대신 적게 → 화제 기사가 대기열에 밀리지 않게)
 DAY_CAP = int(os.environ.get("DAY_CAP", "50"))        # 하루 최대 기사 수
 SIM_LIMIT = 0.45                                       # 제목 유사도 이 이상이면 같은 기사로 봄
 
@@ -1377,13 +1377,26 @@ def main():
     today_count = sum(1 for r in recent if r["date"].astimezone(KST).date() == today_kst)
     queued = sum(1 for r in recent if r["status"] == "future")
     log(f"[발행 관리] 오늘 {today_count}건 / 예약 대기 {queued}건 / 간격 {GAP_MIN}분 / 1회 최대 {RUN_CAP}건 / 하루 최대 {DAY_CAP}건")
+    # 하루 상한을 시간에 맞춰 고르게 배분: 지금 시각까지 쓸 수 있는 건수(budget).
+    # 일반 기사는 budget까지만, 검색 화제(트렌드) 기사는 budget+3까지 먼저 내보낸다.
+    now_kst = datetime.now(KST)
+    mins_today = now_kst.hour * 60 + now_kst.minute
+    budget = min(DAY_CAP, -(-DAY_CAP * (mins_today + 90) // 1440))
+    log(f"[발행 관리] 지금 시각 기준 배분 {budget}건 (화제 기사는 {min(DAY_CAP, budget + 3)}건까지)")
     used = {}
     posted = 0
+    budget_logged = False
     for src in sources:
         lk = src["limit_key"]
         if posted >= RUN_CAP or today_count + posted >= DAY_CAP:
             log("  이번 실행 상한 도달 → 나머지는 다음 실행에서")
             break
+        if today_count + posted >= budget:
+            if src["kind"] != "trend" or today_count + posted >= min(DAY_CAP, budget + 3):
+                if not budget_logged:
+                    log("  시간대 배분량을 다 씀 → 일반 기사는 다음 실행에서 (화제 기사만 우선)")
+                    budget_logged = True
+                continue
         if next_slot(recent) > datetime.now(timezone.utc) + timedelta(minutes=70):
             log("  예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지")
             break
