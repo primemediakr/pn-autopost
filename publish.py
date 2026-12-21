@@ -272,7 +272,8 @@ def store_image(data):
             run("git", "push", "-q")
             break
         except subprocess.CalledProcessError:
-            run("git", "pull", "-q", "--rebase")
+            # 실행 중 바뀐 기록 파일(state/)이 있어도 받아올 수 있게 autostash (없으면 "unstaged changes"로 실패)
+            run("git", "pull", "-q", "--rebase", "--autostash")
     else:
         raise RuntimeError("이미지 저장소에 올리기 실패")
     url = f"https://cdn.jsdelivr.net/gh/{REPO}@main/{rel}"
