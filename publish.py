@@ -646,7 +646,7 @@ def fetch_press():
     params = {"serviceKey": DATA_KEY,
               "startDate": (today - timedelta(days=1)).strftime("%Y%m%d"),
               "endDate": today.strftime("%Y%m%d")}
-    r = requests.get(POLICY_API, params=params, headers={"User-Agent": UA}, timeout=60)
+    r = http_get(POLICY_API, params=params, timeout=60)   # 직접 접속 실패 시 국내 서버 경유
     if r.status_code != 200:
         raise RuntimeError(mask(f"보도자료 API 오류 {r.status_code}: {r.text[:300]}"))
     text = r.text.strip()
@@ -1436,6 +1436,7 @@ def main():
     log(f"[발행 관리] 지금 시각 기준 배분 {budget}건 (화제 기사는 {min(DAY_CAP, budget + 3)}건까지)")
     used = {}
     posted = 0
+    skipped_done = 0
     budget_logged = False
     for src in sources:
         lk = src["limit_key"]
@@ -1452,6 +1453,7 @@ def main():
             log("  예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지")
             break
         if src["sid"] in done or used.get(lk, 0) >= PER_RUN.get(lk, 1):
+            skipped_done += 1 if src["sid"] in done else 0
             continue
         dup = is_dup(src["title"], recent) if src["kind"] != "data" else None
         if dup:
@@ -1554,6 +1556,8 @@ def main():
         save_state(done)
         time.sleep(3)
     save_state(done)
+    if posted == 0:
+        log(f"  새로 쓸 후보가 없음: 후보 {len(sources)}건 중 {skipped_done}건은 이미 처리한 것")
     log(f"끝. 이번에 올린 기사 {posted}건 / 출처별 {used}")
 
 
