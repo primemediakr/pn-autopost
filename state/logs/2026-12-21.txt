@@ -260,3 +260,32 @@
   사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
   ✅ 예약(08:20): https://pnews.co.kr/?p=507
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 09:03 실행 =====
+모드: run / 2026-12-21 08:55 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+❌ [정책브리핑] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1371000/policyNewsService2/policyNewsList2?serviceKey=***&startDate=20261220&endDate=20261221 (Caused by ConnectT
+  [재정경제부] 받기 실패: 재정경제부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1053000/brief/list?serviceKey=***&start_date=20261220&end_date=20261221&page_no=1&pag
+  [과학기술정보통신부] 받기 실패: 과학기술정보통신부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1721000/msitpressreleaseinfo/pressReleaseList?ServiceKey=***&pageNo=1&numOfRows=1
+  [중소벤처기업부] 받기 실패: 중소벤처기업부 호출 경로를 찾지 못함 (마지막 응답: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1421000/mssPressService_v2/getPressList_v2?serviceKey=***&pageNo=1&numOfRows=15&sta
+[부처 보도자료] 후보 0건
+❌ [기상특보] 실패: HTTPSConnectionPool(host='apis.data.go.kr', port=443): Max retries exceeded with url: /1360000/WthrWrnInfoService/getWthrWrnMsg?ServiceKey=***&pageNo=1&numOfRows=10&dataType=JSON&stnId=108&fromTmFc=20
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 1건
+[구글 트렌드] 후보 8건
+[발행 관리] 오늘 12건 / 예약 대기 0건 / 간격 15분 / 1회 최대 3건 / 하루 최대 50건
+▶ (trend) 헤럴드경제·데일리안 | 뉴스
+  원문 대조 검수 통과
+  자료사진 탈락: 사진 속 표지판에 독일 지하철역 이름(HafenCity Universität) 등 외국어 표기가 명확히 보여 서울 양천구 철도 관련 기사와 맞지
+  자료사진 탈락: 벽면에 독일어 역명(Alte Oper) 및 안내 표지가 보여 국내(양천구) 도시철도 기사 내용과 맞지 않는 해외 지하철역임이 명확히 드러남
+  자료사진 탈락: 사진 속 전철 및 승강장의 외형과 차량 표기 등이 대한민국(양천구)이 아닌 해외 철도 환경임이 분명하여 기사 내용과 맞지 않습니다.
+  자료사진 탈락: 일본 지하철역 안내판과 일본어 문구, 일본 철도회사(Nishitetsu) 로고가 뚜렷하게 보여 국내 양천구 철도 기사와 맞지 않습니다.
+  자료사진 탈락: 네덜란드의 전철(RandstadRail, Den Haag) 및 외국어 안내판이 명확히 보여 국내 경전철 기사와 맞지 않습니다.
+  사진: 보도자료 사진이 없어 AI 생성 이미지 사용 (기사에 'AI 생성 이미지' 표시)
+  ✅ 발행: https://pnews.co.kr/?p=509
+▶ (trend) 경향신문·SBS 뉴스·한국금융신문 | 적금
+  원문 대조 검수 통과
+  사진: 원문 사진이 없어 자료사진 사용 (bank deposit interest document)
+  ✅ 예약(09:17): https://pnews.co.kr/?p=510
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
