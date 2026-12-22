@@ -13,6 +13,7 @@
 
 import base64
 import html
+from email.utils import parsedate_to_datetime
 import json
 import os
 import re
@@ -870,8 +871,10 @@ def save_state(ids):
 #   title, body(원문 텍스트), url(원문 주소), html(사진 찾기용 원문 HTML), credit(출처 표시 문구),
 #   photo_caption(실사진일 때 설명), hint(카테고리 힌트), limit_key(출처별 1회 상한 묶음)
 
-HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨", "투신", "성폭", "성범죄", "성추행", "성착취",
-                "성매매", "강간", "불법촬영", "아동학대", "미성년", "초등학생", "중학생", "고등학생", "학폭", "학교폭력"]
+# 자동 발행에서 다루지 않는 주제: 자살·자해, 아동·청소년이 피해자인 사건(피해 아동 신원 보도는 법으로 금지), 성착취물
+# (성인 대상 성범죄 사건은 법원·수사기관이 밝힌 사실만 익명으로 쓰는 조건으로 2026-12-22부터 허용)
+HARD_EXCLUDE = ["자살", "극단적 선택", "극단 선택", "스스로 목숨", "투신", "성착취", "아동학대", "미성년", "초등학생", "중학생",
+                "고등학생", "학폭", "학교폭력"]
 
 PER_RUN = {"policy": 2, "ministry": 2, "mofa": 1, "weather": 1, "trend": 2, "movie": 1, "stage": 1}
 
@@ -1238,6 +1241,149 @@ def src_trends():
     return out
 
 
+
+# ---------------------------------------------------------------- 여러 언론이 동시에 다루는 주요 뉴스
+# 각 언론사가 공개하는 RSS(제목·링크 목록)를 모아, 서로 다른 언론 3곳 이상이 같은 일을 다루면 '지금 중요한 뉴스'로 본다.
+# 기사 내용은 가져오지 않고 주제만 찾는 용도이며, 기사는 화제 기사와 똑같이 공통 사실만으로 새로 쓴다.
+HOT_FEEDS = [
+    ("연합뉴스", "https://www.yna.co.kr/rss/news.xml"),
+    ("동아일보", "https://rss.donga.com/total.xml"),
+    ("조선일보", "https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml"),
+    ("한겨레", "https://www.hani.co.kr/rss/"),
+    ("경향신문", "https://www.khan.co.kr/rss/rssdata/total_news.xml"),
+    ("SBS", "https://news.sbs.co.kr/news/newsflashRssFeed.do?plink=RSSREADER"),
+    ("JTBC", "https://fs.jtbc.co.kr/RSS/newsflash.xml"),
+    ("매일경제", "https://www.mk.co.kr/rss/30000001/"),
+    ("한국경제", "https://www.hankyung.com/feed/all-news"),
+    ("뉴시스", "https://www.newsis.com/RSS/sokbo.xml"),
+    ("노컷뉴스", "https://rss.nocutnews.co.kr/nocutnews.xml"),
+    ("세계일보", "https://www.segye.com/Articles/RSSList/segye_recent.xml"),
+    ("국민일보", "https://www.kmib.co.kr/rss/data/kmibRssAll.xml"),
+    ("머니투데이", "https://rss.mt.co.kr/mt_news.xml"),
+    ("서울신문", "https://www.seoul.co.kr/xml/rss/rss_top.xml"),
+    ("YTN", "https://www.ytn.co.kr/rss/total.xml"),
+]
+_HOT_STOP = {"단독", "속보", "종합", "영상", "포토", "사진", "오늘", "내일", "어제", "올해", "내년", "지난해", "관련", "논란", "발표",
+             "정부", "한국", "국내", "최대", "최초", "이유", "결국", "현장", "인터뷰", "뉴스", "기자", "이번", "지금", "우리"}
+_JOSA = ("에서", "에게", "으로", "까지", "부터", "은", "는", "이", "가", "을", "를", "의", "에", "와", "과", "도", "로", "만")
+
+
+def _hot_tokens(title):
+    """제목에서 주제어 후보(조사 뗀 2글자 이상 낱말)"""
+    out = set()
+    for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", html.unescape(title or ""))):
+        for j in _JOSA:
+            if len(w) - len(j) >= 2 and w.endswith(j):
+                w = w[: -len(j)]
+                break
+        if w not in _HOT_STOP and not w.isdigit():
+            out.add(w)
+    return out
+
+
+def _hot_items():
+    items, ok = [], []
+    limit = datetime.now(timezone.utc) - timedelta(hours=8)
+    for name, url in HOT_FEEDS:
+        try:
+            r = http_get(url, timeout=12, tries=1)
+            if r.status_code != 200:
+                continue
+            root = ET.fromstring(r.content)
+            n = 0
+            for it in list(root.iter("item"))[:60]:
+                t = html.unescape(re.sub("<[^>]+>", "", it.findtext("title") or "")).strip()
+                u = (it.findtext("link") or "").strip()
+                if not t or not u.startswith("http") or any(w in t for w in HARD_EXCLUDE):
+                    continue
+                try:
+                    d = parsedate_to_datetime(it.findtext("pubDate") or "")
+                    if d.tzinfo is None:
+                        d = d.replace(tzinfo=KST)
+                    if d < limit:
+                        continue
+                except Exception:
+                    d = datetime.now(timezone.utc)
+                items.append({"o": name, "t": t, "u": u, "d": d, "k": _hot_tokens(t), "b": _bigrams(t)})
+                n += 1
+            if n:
+                ok.append(f"{name} {n}")
+        except Exception:
+            continue
+    log(f"  [주요 뉴스] 읽은 언론: {', '.join(ok) if ok else '없음'}")
+    return items
+
+
+def _hot_clusters(items):
+    """같은 일을 다룬 제목끼리 묶기: 제목 글자 겹침이 크거나, 주제어가 2개 이상 겹치면 같은 묶음"""
+    clusters = []
+    for it in sorted(items, key=lambda x: x["d"]):
+        best = None
+        for c in clusters:
+            for m in c:
+                if m["o"] == it["o"] and m["u"] == it["u"]:
+                    continue
+                inter = len(it["b"] & m["b"])
+                sim = inter / max(1, min(len(it["b"]), len(m["b"])))
+                if sim >= 0.5 or (len(it["k"] & m["k"]) >= 2 and sim >= 0.28):
+                    best = c
+                    break
+            if best:
+                break
+        (best.append(it) if best is not None else clusters.append([it]))
+    return clusters
+
+
+def src_hot():
+    """서로 다른 언론 3곳 이상이 지금 함께 다루는 뉴스 → 화제 기사와 같은 방식(공통 사실만)으로 작성"""
+    done = set(load_state())
+    today = datetime.now(KST).strftime("%Y%m%d")
+    cands = []
+    for c in _hot_clusters(_hot_items()):
+        outlets = list(dict.fromkeys(m["o"] for m in c))
+        if len(outlets) < 3:
+            continue
+        cnt = {}
+        for o in outlets:
+            for k in set().union(*[m["k"] for m in c if m["o"] == o]):
+                cnt[k] = cnt.get(k, 0) + 1
+        if not cnt:
+            continue
+        def _pos(k):                                              # 제목 앞쪽에 나오는 낱말을 우선(대개 인물·기관 이름)
+            ps = [m["t"].find(k) for m in c if k in m["t"]]
+            return sum(ps) / len(ps) if ps else 99
+        kw = max(cnt, key=lambda k: (cnt[k], -_pos(k)))           # 가장 많은 언론이 제목에 쓴 낱말 = 주제어
+        if cnt[kw] < 2 or any(w in kw for w in HARD_EXCLUDE):
+            continue
+        cands.append((len(outlets), kw, c))
+    cands.sort(key=lambda x: -x[0])
+    out, seen = [], set()
+    for n_out, kw, c in cands:
+        sid = f"trend:{today}:{kw}"
+        if sid in done or kw in seen:
+            continue
+        seen.add(kw)
+        texts, used = [], []
+        for m in sorted(c, key=lambda x: -len(x["t"])):
+            if m["o"] in {s for s, _ in used}:
+                continue
+            txt, _ = page_text(m["u"])
+            if len(txt) > 300:
+                texts.append(f"[{m['o']}] {m['t']}\n{txt[:2500]}")
+                used.append((m["o"], m["u"]))
+            if len(used) >= 5:
+                break
+        if len(used) < 2:
+            continue
+        out.append({"sid": sid, "kind": "trend", "dept": "·".join(s for s, _ in used), "title": kw, "subtitle": "",
+                    "date": today, "body": "\n\n".join(texts), "url": used[0][1], "urls": used, "html": "", "credit": "",
+                    "photo_caption": "", "limit_key": "trend", "traffic": n_out * 3000,
+                    "headline": max((m["t"] for m in c), key=len)})
+        if len(out) >= 8:
+            break
+    return out
+
+
 # ================================================================ 기사 작성 (출처 유형별 지시문)
 PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기자다. 아래는 화제 키워드 '{title}'에 대해 여러 언론이 보도한 내용이다.
 둘 이상의 언론이 공통으로 전한 '사실'만 골라 짧은 스트레이트 기사를 새로 쓴다.
@@ -1247,11 +1393,19 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 2. 한 언론만 전한 내용, 추측, 의견, 평가, 루머는 쓰지 않는다. 숫자·날짜·이름은 원문 그대로.
 3. 본문 첫 문장 또는 둘째 문장에 "○○ 등 언론 보도에 따르면"처럼 출처 언론을 밝힌다.
 4. 다음에 해당하면 기사를 쓰지 말고 {{"skip": true, "reason": "이유"}}만 출력:
-   - 자살·자해, 성범죄, 아동·청소년이 피해자이거나 연루된 사건
-   - 일반인(공인이 아닌 사람)이나 수사·재판 중인 피의자의 실명·신상이 기사에 필요한 경우
+   - 자살·자해 관련 사건, 아동·청소년(만 19세 미만)이 피해자이거나 가해자로 연루된 사건
+   - 일반인(공인이 아닌 사람)이나 수사·재판 중인 피의자를 알아볼 수 있는 정보 없이는 기사를 쓸 수 없는 경우
    - 확인되지 않은 의혹·폭로·사생활(열애·결별 등은 소속사 등 당사자 측 공식 확인이 보도된 경우만 가능)
    - 공통 사실이 부족해 3문단을 채울 수 없는 경우
-5. 제목은 검색에 잘 걸리게 쓴다: 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 무엇이 어떻게 됐는지(숫자·금액·대상·날짜·결과)를 구체적으로 담는다. 22~38자. 신청 방법·대상·금액·일정처럼 독자가 바로 궁금해할 정보가 있으면 제목에 넣는다. '관련 소식', '~에 대해' 같은 막연한 표현, '충격·경악·결국·이것' 같은 낚시 표현, 물음표 제목, 따옴표·느낌표 남발 금지. '단독', '속보' 표기 금지. 화제 키워드 '{title}'(또는 그 정식 명칭)를 제목 앞부분에 반드시 넣는다. 키워드가 영문 소문자로 주어져도 제목에는 한국 언론의 정식 표기를 쓴다(예: 'kt'→'KT', 'lg'→'LG', 'vi'→'VI', 'pga'→'PGA'). 본문 3~6문단.
+5. 제목은 검색에 잘 걸리고 검색 결과에서 눌러 보게 쓴다. 형식은 종합일간지·통신사의 한 줄 기사 제목(카드뉴스·광고 문구처럼 쓰지 않는다).
+   - 사람들이 검색창에 칠 핵심어(인물·기관·회사·제품·지역·제도 이름)를 제목 맨 앞에 두고, 화제 키워드 '{title}'(또는 그 정식 명칭)를 반드시 넣는다.
+   - 함께 검색될 낱말을 1~2개 더 담는다(예: 인물이면 무슨 일인지 '이혼·계약·복귀·판결', 제도면 '대상·금액·신청·시행일', 경기면 '상대·점수·결과').
+   - 누가 무엇을 했는지와 가장 중요한 사실(결과·숫자·금액·날짜)을 구체적으로 쓴다. '관련 소식', '~에 대해' 같은 막연한 표현은 쓰지 않는다.
+   - 당사자의 공식 발언이 핵심이면 짧게(15자 이내) 따옴표로 1개까지 넣을 수 있다.
+   - 본문에 없는 내용, 과장, 추측은 금지. '충격·경악·소름·이것' 같은 낚시 낱말, 물음표 제목, 느낌표, '단독'·'속보' 표기 금지. 22~38자.
+   - 키워드가 영문 소문자로 주어져도 제목에는 한국 언론의 정식 표기를 쓴다(예: 'kt'→'KT', 'lg'→'LG', 'vi'→'VI', 'pga'→'PGA'). 본문 3~6문단.
+5-1. 사건·사고·재판·수사 기사는 쓸 수 있다. 다만 일반인과 피의자·피고인은 실명 대신 나이대와 성별('30대 남성 A씨')로만 쓰고, 직장·학교·거주지처럼 누구인지 알아볼 수 있는 정보는 쓰지 않는다. 수사기관·법원·소방 등이 밝힌 사실(혐의, 처분, 판결, 피해 규모)만 쓰고, 범행 수법의 자세한 묘사와 피해자에 대한 묘사는 쓰지 않는다. 혐의 단계는 '~한 혐의를 받는다'로 쓴다.
+5-2. 성범죄 사건(성인 대상)은 법원 판결이나 경찰·검찰의 공식 발표가 보도된 경우에만 쓴다. 피해자의 나이대 외에는 어떤 정보(직업·직장·관계의 구체적 내용·지역의 세부 위치)도 쓰지 않고, 범행 장면·수법·횟수의 묘사 없이 죄명과 처분(입건·구속·기소·형량)만 쓴다. 피해자의 행동을 탓하거나 가해자의 사정을 변호하는 표현, '몹쓸 짓' 같은 완곡한 표현은 쓰지 않는다. 이 조건을 지킬 수 없으면 skip.
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
 7. 해외 스포츠·해외 연예도 쓸 수 있다. 외국 선수·팀·리그 이름은 한국 언론 표기를 그대로 따른다.
 
@@ -1438,7 +1592,8 @@ def main():
 
     sources = []
     for name, fn in [("정책브리핑", src_policy), ("부처 보도자료", src_ministries), ("기상특보", src_weather),
-                     ("영화 박스오피스", src_movie), ("공연 예매", src_stage), ("구글 트렌드", src_trends)]:
+                     ("영화 박스오피스", src_movie), ("공연 예매", src_stage), ("구글 트렌드", src_trends),
+                     ("주요 뉴스(언론 3곳 이상 공통)", src_hot)]:
         try:
             got = fn()
             log(f"[{name}] 후보 {len(got)}건")
