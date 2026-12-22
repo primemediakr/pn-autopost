@@ -1352,17 +1352,19 @@ def src_hot():
         def _pos(k):                                              # 제목 앞쪽에 나오는 낱말을 우선(대개 인물·기관 이름)
             ps = [m["t"].find(k) for m in c if k in m["t"]]
             return sum(ps) / len(ps) if ps else 99
-        kw = max(cnt, key=lambda k: (cnt[k], -_pos(k)))           # 가장 많은 언론이 제목에 쓴 낱말 = 주제어
-        if cnt[kw] < 2 or any(w in kw for w in HARD_EXCLUDE):
+        cnt = {k: v for k, v in cnt.items() if not re.search(r"[0-9]", k)} or cnt
+        top = sorted(cnt, key=lambda k: (-cnt[k], _pos(k)))[:2]   # 가장 많은 언론이 제목에 쓴 낱말 2개 = 이 묶음의 이름표
+        if cnt[top[0]] < 2 or any(w in k for k in top for w in HARD_EXCLUDE):
             continue
-        cands.append((len(outlets), kw, c))
+        cands.append((len(outlets), "+".join(sorted(top)), c))
     cands.sort(key=lambda x: -x[0])
     out, seen = [], set()
     for n_out, kw, c in cands:
-        sid = f"trend:{today}:{kw}"
+        sid = f"hot:{today}:{kw}"
         if sid in done or kw in seen:
             continue
         seen.add(kw)
+        head = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", max((m["t"] for m in c), key=len)).strip()   # 대표 제목(중복 확인·주제 전달용)
         texts, used = [], []
         for m in sorted(c, key=lambda x: -len(x["t"])):
             if m["o"] in {s for s, _ in used}:
@@ -1375,10 +1377,9 @@ def src_hot():
                 break
         if len(used) < 2:
             continue
-        out.append({"sid": sid, "kind": "trend", "dept": "·".join(s for s, _ in used), "title": kw, "subtitle": "",
+        out.append({"sid": sid, "kind": "trend", "hot": True, "dept": "·".join(s for s, _ in used), "title": head, "subtitle": "",
                     "date": today, "body": "\n\n".join(texts), "url": used[0][1], "urls": used, "html": "", "credit": "",
-                    "photo_caption": "", "limit_key": "trend", "traffic": n_out * 3000,
-                    "headline": max((m["t"] for m in c), key=len)})
+                    "photo_caption": "", "limit_key": "trend", "traffic": n_out * 3000})
         if len(out) >= 8:
             break
     return out
@@ -1404,7 +1405,7 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
    - 당사자의 공식 발언이 핵심이면 짧게(15자 이내) 따옴표로 1개까지 넣을 수 있다.
    - 본문에 없는 내용, 과장, 추측은 금지. '충격·경악·소름·이것' 같은 낚시 낱말, 물음표 제목, 느낌표, '단독'·'속보' 표기 금지. 22~38자.
    - 키워드가 영문 소문자로 주어져도 제목에는 한국 언론의 정식 표기를 쓴다(예: 'kt'→'KT', 'lg'→'LG', 'vi'→'VI', 'pga'→'PGA'). 본문 3~6문단.
-5-1. 사건·사고·재판·수사 기사는 쓸 수 있다. 다만 일반인과 피의자·피고인은 실명 대신 나이대와 성별('30대 남성 A씨')로만 쓰고, 직장·학교·거주지처럼 누구인지 알아볼 수 있는 정보는 쓰지 않는다. 수사기관·법원·소방 등이 밝힌 사실(혐의, 처분, 판결, 피해 규모)만 쓰고, 범행 수법의 자세한 묘사와 피해자에 대한 묘사는 쓰지 않는다. 혐의 단계는 '~한 혐의를 받는다'로 쓴다.
+5-1. 사건·사고·재판·수사 기사는 쓸 수 있다. 다만 일반인과 피의자·피고인은 실명 대신 나이대와 성별('30대 남성 A씨')로만 쓰고(정치인·연예인·기업 대표·종교단체 대표처럼 널리 알려진 공인 본인만 실명 가능, 그 공범·주변 인물은 익명), 직장·학교·거주지처럼 누구인지 알아볼 수 있는 정보는 쓰지 않는다. 수사기관·법원·소방 등이 밝힌 사실(혐의, 처분, 판결, 피해 규모)만 쓰고, 범행 수법의 자세한 묘사와 피해자에 대한 묘사는 쓰지 않는다. 혐의 단계는 '~한 혐의를 받는다'로 쓴다.
 5-2. 성범죄 사건(성인 대상)은 법원 판결이나 경찰·검찰의 공식 발표가 보도된 경우에만 쓴다. 피해자의 나이대 외에는 어떤 정보(직업·직장·관계의 구체적 내용·지역의 세부 위치)도 쓰지 않고, 범행 장면·수법·횟수의 묘사 없이 죄명과 처분(입건·구속·기소·형량)만 쓴다. 피해자의 행동을 탓하거나 가해자의 사정을 변호하는 표현, '몹쓸 짓' 같은 완곡한 표현은 쓰지 않는다. 이 조건을 지킬 수 없으면 skip.
 6. 인물 이름은 원문에 나온 성과 이름을 정확히 쓴다. 팀 이름·도시 이름을 사람 이름처럼 붙이지 않는다(예: 'Orlando Magic의 Franz Wagner'는 '올랜도 매직의 프란츠 바그너'). 외국 인물·팀은 한국 언론에서 쓰는 표기를 따른다.
 7. 해외 스포츠·해외 연예도 쓸 수 있다. 외국 선수·팀·리그 이름은 한국 언론 표기를 그대로 따른다.
@@ -1417,6 +1418,14 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 [언론 보도 모음]
 {body}
 """
+
+# 주요 뉴스(언론 3곳 이상 공통)는 검색어가 아니라 '한 가지 사건'이 주제이므로, 키워드 대신 사건의 중심 이름을 제목에 넣게 한다
+PROMPT_HOT = (PROMPT_TREND
+              .replace("아래는 화제 키워드 '{title}'에 대해 여러 언론이 보도한 내용이다.",
+                       "아래는 여러 언론이 지금 함께 보도하고 있는 한 가지 사안('{title}' 건)에 대한 보도 내용이다. 이 한 가지 사안만 다루고, 묶음에 다른 사안의 기사가 섞여 있으면 그 기사는 무시한다.")
+              .replace("화제 키워드 '{title}'(또는 그 정식 명칭)를 반드시 넣는다.",
+                       "이 사안의 중심 인물·기관·회사의 이름을 반드시 넣는다."))
+assert PROMPT_HOT != PROMPT_TREND and PROMPT_HOT.count("{title}") == 1
 
 PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 기자다. 아래 '{dept}'의 공식 데이터만 근거로 스트레이트 기사를 쓴다.
 
@@ -1441,7 +1450,7 @@ def write_any(model, src):
     if src["kind"] == "press":
         return write_article(model, {"dept": src["dept"], "title": src["title"], "subtitle": src.get("subtitle", ""),
                                      "date": src.get("date", ""), "body": src["body"][:7000]})
-    tmpl = PROMPT_TREND if src["kind"] == "trend" else PROMPT_DATA
+    tmpl = (PROMPT_HOT if src.get("hot") else PROMPT_TREND) if src["kind"] == "trend" else PROMPT_DATA
     prompt = tmpl.format(cats=cats, title=src["title"], dept=src["dept"], body=src["body"][:9000])
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
