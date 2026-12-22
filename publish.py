@@ -467,7 +467,7 @@ def stock_image(query, title=""):
     for p in photos:
         if str(p.get("id")) in used:      # 같은 사진 반복 사용 방지
             continue
-        if tried >= 5:
+        if tried >= 4:
             break
         data = fetch_photo(p["src"].get("large2x") or p["src"]["large"])
         if not data:
@@ -497,7 +497,56 @@ def remember_image(pid):
     json.dump(ids, open(IMG_STATE, "w", encoding="utf-8"))
 
 
-def ai_image(title, summary):
+def place_photo(name, en, title):
+    """기사의 중심이 기관·건물·장소일 때 위키미디어 공용의 자유 이용 사진을 찾는다(예: 대법원 청사, 국회의사당).
+    조건: 파일 제목이나 설명에 그 이름이 있고, 가로형·충분한 크기·자유 이용 조건이며, 사진 검사를 통과할 것."""
+    name, en = (name or "").strip(), (en or "").strip()
+    if len(name) < 2:
+        return None, ""
+    keys = [_norm_k(x) for x in (name, en) if x]
+    used = set(load_state_images())
+    cands = []
+    for q in [x for x in (name, en) if x]:
+        try:
+            r = requests.get("https://commons.wikimedia.org/w/api.php", headers=WIKI_UA, timeout=20, params={
+                "action": "query", "generator": "search", "gsrsearch": q + " filetype:bitmap", "gsrnamespace": 6,
+                "gsrlimit": 10, "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600,
+                "format": "json"})
+            pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda x: x.get("index", 99))
+        except Exception as e:
+            log("  장소 사진 검색 오류:", str(e)[:100])
+            continue
+        for pg in pages:
+            info = (pg.get("imageinfo") or [{}])[0]
+            meta = info.get("extmetadata", {})
+            lic = re.sub(r"<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", "")).strip()
+            desc = re.sub(r"<[^>]+>", "", meta.get("ImageDescription", {}).get("value", ""))
+            text = _norm_k(pg.get("title", "") + " " + desc)
+            if info.get("mime") not in ("image/jpeg", "image/png") or info.get("width", 0) < 1000 \
+                    or info.get("width", 0) < info.get("height", 1) * 1.15:
+                continue
+            if not lic.lower().startswith(FREE_LICENSES) or not any(k and k in text for k in keys):
+                continue
+            artist = re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip()[:40]
+            cands.append((f"commons:{pg.get('pageid')}", info.get("thumburl") or info.get("url"), lic, artist))
+    cands = list(dict.fromkeys(cands))
+    cands.sort(key=lambda c: c[0] in used)          # 아직 안 쓴 사진 먼저 (다 썼으면 다시 씀)
+    for pid, url, lic, artist in cands[:4]:
+        data = fetch_photo(url)
+        if not data:
+            continue
+        ok, why = photo_ok(data, f"{title} (사진 대상: {name} 건물·전경)")
+        if not ok:
+            log(f"  장소 사진 탈락: {why}")
+            continue
+        if pid not in used:
+            remember_image(pid)
+        log(f"  사진: 위키미디어 공용 장소 사진 ({name}, {lic})")
+        return data, f"{name} 자료사진=위키미디어 공용({artist + ', ' if artist else ''}{lic})"
+    return None, ""
+
+
+def ai_image(title, summary, hint=""):
     """보도자료 사진이 없을 때 Gemini로 기사 대표 이미지를 생성 (사이트에 'AI 생성 이미지'로 표시됨)"""
     from io import BytesIO
     from PIL import Image
@@ -515,10 +564,14 @@ def ai_image(title, summary):
         log("  AI 이미지 모델 없음")
         return None
     names.sort(reverse=True)
-    prompt = ("뉴스 기사 대표 이미지. 실제 보도사진처럼 자연스러운 사진 스타일, 가로형 16:9.\n"
+    prompt = ("한국 언론사의 기사 대표 사진처럼 보이는 사실적인 사진. 가로형 16:9, 자연광, 과하지 않은 색감, 일반 보도사진 구도.\n"
               f"기사 제목: {title}\n요약: {summary}\n"
-              "규칙: 기사 주제를 상징하는 장면이나 사물. 실존 인물·정치인 얼굴 금지, 사람은 뒷모습이나 멀리. "
-              "글자·숫자·로고·브랜드·국기 문양 넣지 않기. 과장되거나 자극적인 연출 금지.")
+              + (f"장면 참고(이 중 기사에 가장 맞는 것 하나): {hint}\n" if hint else "")
+              + "장면 고르는 법: 이런 기사에 언론이 흔히 쓰는 자료 장면을 고른다 — 재판·수사는 법원·청사 건물 외관이나 법정 집기, "
+              "정치·정책은 회의장·연단·서류, 경제는 거래소 전광판 분위기·공장·항만·매장 내부, 사건·사고는 현장 원경(구급차·경찰차·통제선), "
+              "스포츠는 경기장 전경·공·장비, 연예는 무대 조명·마이크·객석. 배경은 한국의 도시·건물 분위기로.\n"
+              "규칙: 실존 인물·정치인·연예인의 얼굴 금지, 사람은 뒷모습이나 멀리 작게. 읽히는 글자·숫자·간판·로고·브랜드·국기 문양 넣지 않기. "
+              "피·부상·시신·범행 장면 등 자극적인 연출 금지. 그림·일러스트·합성 느낌 금지.")
     for model in names[:2]:
         try:
             res = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -549,7 +602,7 @@ def ai_image(title, summary):
     return None
 
 
-def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False, query="", person=None):
+def featured_image(title, dept, contents_html, page_url, summary="", allow_vertical=False, query="", person=None, place=None):
     """대표 이미지: 보도자료 사진 -> 없으면 AI 생성 이미지(표시) -> 그래도 없으면 None(기사 제외).
     반환: (주소, 사진 설명, AI 여부)"""
     for u in image_candidates(contents_html, page_url):
@@ -568,15 +621,24 @@ def featured_image(title, dept, contents_html, page_url, summary="", allow_verti
                 return store_image(data), cap, False
             except Exception as e:
                 log("  인물 사진 저장 실패:", mask(str(e))[:150])
-    data, cap = stock_image(query, title)
-    if data:
-        try:
-            url = store_image(data)
-            log(f"  사진: 원문 사진이 없어 자료사진 사용 ({query})")
-            return url, cap, False
-        except Exception as e:
-            log("  자료사진 저장 실패:", mask(str(e))[:150])
-    data = ai_image(title, summary)
+    if place and place.get("name"):
+        data, cap = place_photo(place.get("name"), place.get("en"), title)
+        if data:
+            try:
+                return store_image(data), cap, False
+            except Exception as e:
+                log("  장소 사진 저장 실패:", mask(str(e))[:150])
+    queries = [x.strip() for x in (query or "").split("|") if x.strip()][:3]
+    for qx in queries:
+        data, cap = stock_image(qx, title)
+        if data:
+            try:
+                url = store_image(data)
+                log(f"  사진: 원문 사진이 없어 자료사진 사용 ({qx})")
+                return url, cap, False
+            except Exception as e:
+                log("  자료사진 저장 실패:", mask(str(e))[:150])
+    data = ai_image(title, summary, " / ".join(queries))
     if data:
         try:
             url = store_image(data)
@@ -1413,7 +1475,7 @@ PROMPT_TREND = """당신은 한국 인터넷신문 '프라임뉴스코리아'의
 [분류] category는 다음 중 기사 내용에 가장 맞는 하나의 영문 슬러그 (날씨·신제품 출시(자동차·휴대폰 등)는 life, 스포츠 경기·선수는 sports, 연예인·방송은 entertainment, 교통사고·화재 같은 사건·사고는 issue):
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)", "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어 3개를 | 로 구분(각각 영어 2~4단어, 구체적인 것부터 일반적인 것 순서). 사람 얼굴이 나오지 않는 장소·사물·원경 위주, 사람 이름·회사명·브랜드·나라 이름 금지. 예: 재판·판결 → courtroom gavel | justice scales desk | law books. 국회·정치 → podium microphones | empty conference hall seats | document signing hands. 수사·경찰 → police car lights night | police tape | handcuffs table. 집회 → protest crowd back view | megaphone hand | candlelight vigil crowd. 특정 회사 제품 기사면 제품 대신 배경 장면: city road traffic night", "place": {{"name": "기사의 중심이 특정 기관·건물·장소·경기장일 때만 그 한국어 이름(예: 대법원, 국회의사당, 헌법재판소, 서울중앙지방법원, 인천국제공항, 포항스틸야드). 아니면 빈 문자열", "en": "그 영어 공식 이름(예: Supreme Court of Korea). 모르면 빈 문자열"}}, "person": {{"name": "기사가 연예인·방송인·운동선수 '한 사람'에 관한 것일 때만 그 사람의 한국어 이름(활동명). 여러 명이거나 그룹·작품·일반인이면 빈 문자열", "role": "그 사람의 직업 한 단어 (가수/배우/방송인/코미디언/아이돌/운동선수 등)", "context": ["기사에 나온 그 사람의 소속 그룹·소속팀·소속사·대표작 이름 (한국어, 최대 4개)"]}}}}
 
 [언론 보도 모음]
 {body}
@@ -1438,7 +1500,7 @@ PROMPT_DATA = """당신은 한국 인터넷신문 '프라임뉴스코리아'의 
 [분류] category는 다음 중 하나의 영문 슬러그:
 {cats}
 
-[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어(영어 2~4단어, 일반적인 장면·사물, 사람 이름·회사명·브랜드 금지. 특정 회사 제품 기사면 제품 대신 배경 장면: 예 city road traffic night)"}}
+[출력] JSON 하나만: {{"title": "", "summary": "", "paragraphs": [""], "category": "", "tags": ["사람들이 실제로 검색할 핵심어 3~5개"], "image_query": "자료사진 검색어 3개를 | 로 구분(각각 영어 2~4단어, 구체적인 것부터 일반적인 것 순서). 사람 얼굴이 나오지 않는 장소·사물·원경 위주, 사람 이름·회사명·브랜드·나라 이름 금지. 예: 재판·판결 → courtroom gavel | justice scales desk | law books. 국회·정치 → podium microphones | empty conference hall seats | document signing hands. 수사·경찰 → police car lights night | police tape | handcuffs table. 집회 → protest crowd back view | megaphone hand | candlelight vigil crowd. 특정 회사 제품 기사면 제품 대신 배경 장면: city road traffic night", "place": {{"name": "기사의 중심이 특정 기관·건물·장소·경기장일 때만 그 한국어 이름(예: 대법원, 국회의사당, 헌법재판소, 서울중앙지방법원, 인천국제공항, 포항스틸야드). 아니면 빈 문자열", "en": "그 영어 공식 이름(예: Supreme Court of Korea). 모르면 빈 문자열"}}}}
 
 [데이터]
 {body}
@@ -1512,7 +1574,7 @@ def check(art, src):
 # ================================================================ 중복 방지 · 발행 간격
 GAP_MIN = int(os.environ.get("GAP_MIN", "15"))        # 기사 사이 최소 간격(분)
 RUN_CAP = int(os.environ.get("RUN_CAP", "2"))         # 한 번 실행에 최대 기사 수 (자주 돌리는 대신 적게 → 화제 기사가 대기열에 밀리지 않게)
-DAY_CAP = int(os.environ.get("DAY_CAP", "50"))        # 하루 최대 기사 수
+DAY_CAP = int(os.environ.get("DAY_CAP", "70"))        # 하루 최대 기사 수 (2026-12-22: 50 → 70)
 SIM_LIMIT = 0.45                                       # 제목 유사도 이 이상이면 같은 기사로 봄
 
 
@@ -1553,6 +1615,34 @@ def recent_posts():
         except Exception as e:
             log(f"  (최근 기사 조회 실패: {st})", mask(str(e))[:120])
     return out
+
+
+ISSUE_CAP = 1   # 같은 사안은 하루 1건. 정정·반론 보도가 나왔을 때만 2번째 허용
+FIX_WORDS = ("정정보도", "정정 보도", "반론보도", "반론 보도", "정정", "바로잡", "오보")
+# 여러 사안에 두루 나오는 낱말은 '같은 사안' 판단에서 뺀다 (대통령 기사 2건이 서로 다른 사안일 수 있음)
+ISSUE_COMMON = {"대통령", "이재명", "정부", "국회", "여당", "야당", "민주당", "더불어민주당", "국민의힘", "경찰", "검찰",
+                "법원", "서울", "한국", "미국", "중국", "일본", "오늘", "내일", "올해", "내년", "발표", "논란", "의혹"}
+
+
+def same_issue_today(title, recent):
+    """오늘 나간(예약 포함) 기사 중 이 제목과 주제어가 2개 이상 겹치는 기사 수"""
+    k = _hot_tokens(title) - ISSUE_COMMON
+    today = datetime.now(KST).date()
+
+    def shared(other):   # '탄핵'과 '탄핵소추'처럼 한쪽이 다른 쪽에 들어 있어도 같은 낱말로 침
+        other = other - ISSUE_COMMON
+        return sum(1 for a in k if any(a in b or b in a for b in other))
+    return sum(1 for r in recent if r["date"].astimezone(KST).date() == today and shared(_hot_tokens(r["title"])) >= 2)
+
+
+def issue_blocked(title, recent):
+    """같은 사안이 오늘 이미 나갔으면 막는다. 정정·반론 보도일 때만 2번째까지 허용. 반환: (막을지, 기존 건수)"""
+    n = same_issue_today(title, recent)
+    if n < ISSUE_CAP:
+        return False, n
+    if n == ISSUE_CAP and any(w in title for w in FIX_WORDS):
+        return False, n
+    return True, n
 
 
 def is_dup(title, recent):
@@ -1651,6 +1741,13 @@ def main():
         if src["sid"] in done or used.get(lk, 0) >= PER_RUN.get(lk, 1):
             skipped_done += 1 if src["sid"] in done else 0
             continue
+        if src["kind"] == "trend":
+            blocked, n_same = issue_blocked(src["title"], recent)
+            if blocked:
+                log(f"  같은 사안 기사가 오늘 이미 {n_same}건 → 제외(정정보도만 추가 허용): {src['title'][:40]}")
+                done.append(src["sid"])
+                save_state(done)
+                continue
         dup = is_dup(src["title"], recent) if src["kind"] != "data" else None
         if dup:
             log(f"  중복(원문 제목) 제외: {src['title'][:40]} ≈ {dup[:40]}")
@@ -1706,8 +1803,9 @@ def main():
         q = (art.get("image_query") or "").strip()
         if src["kind"] == "trend":  # 다른 언론사 사진은 절대 쓰지 않음 → 자료사진 또는 AI 이미지
             person = art.get("person") if isinstance(art.get("person"), dict) else None
+            place = art.get("place") if isinstance(art.get("place"), dict) else None
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], "", "", art.get("summary", ""),
-                                                      False, q, person)
+                                                      False, q, person, place)
         else:
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], src.get("html", ""),
                                                       src.get("url", "") if src["kind"] == "press" else "",
