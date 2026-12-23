@@ -103,3 +103,39 @@
   ✅ 예약(00:58): https://pnews.co.kr/?p=801
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 00:53 실행 =====
+모드: run / 2026-12-24 00:24 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+  (apis.data.go.kr 직접 접속 실패 → 국내 서버 경유로 받음)
+[정책브리핑] 후보 10건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 4건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 2건
+[부처 보도자료] 후보 16건
+[기상특보] 후보 0건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 9건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 60, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 50, 한국경제 50, 뉴시스 60, 노컷뉴스 20, 세계일보 20, 국민일보 58, 머니투데이 60, 서울신문 26
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 4건 / 예약 대기 1건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 7건 (화제 기사는 10건까지)
+  이번 차례는 일반 기사(정책·보도자료 등) 우선
+▶ (policy) 국세청 | 중소기업 취업 청년, 5년 간 소득세 90% 감면…연 200만 원 한도
+  원문 대조 검수 통과
+  원문 페이지 읽기 실패: HTTPSConnectionPool(host='www.korea.kr', port=443): Max retries exceeded with url: /news/policyNewsV
+  사진: 원문 사진이 없어 자료사진 사용 (tax document office calculator)
+  ✅ 예약(01:13): https://pnews.co.kr/?p=804
+▶ (policy) 국토교통부 | 3개월 이상 빈 공적임대, 소득·자산 상관없이 무주택자도 입주 가능
+  원문 대조 검수 통과
+  원문 페이지 읽기 실패: HTTPSConnectionPool(host='www.korea.kr', port=443): Max retries exceeded with url: /news/policyNewsV
+  자료사진 탈락: 홍콩 특유의 복도식 공공임대아파트(남산에스테이트 등) 외관으로 타국의 주거 형태가 뚜렷하여 국내 공적임대주택 기사 자료사진으로 부적절함
+  사진: 원문 사진이 없어 자료사진 사용 (apartment complex residential buildings)
+  ✅ 예약(01:28): https://pnews.co.kr/?p=805
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 2건 / 출처별 {'policy': 2}
