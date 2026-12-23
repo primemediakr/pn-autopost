@@ -1724,13 +1724,20 @@ def main():
     posted = 0
     skipped_done = 0
     budget_logged = False
+    # 5건 중 1건은 일반 기사(정책·보도자료·날씨·영화 등) 몫으로 남긴다.
+    # 화제 기사가 늘 배분량보다 3건 앞서 나가면서 일반 기사가 하루 종일 한 건도 못 나간 날이 있었음(2026-12-23).
+    plain_turn = lambda: (today_count + posted) % 5 == 4
+    if plain_turn():
+        sources.sort(key=lambda x: x["kind"] == "trend")   # 일반 기사를 앞으로(같은 종류 안의 순서는 그대로)
+        log("  이번 차례는 일반 기사(정책·보도자료 등) 우선")
     for src in sources:
         lk = src["limit_key"]
         if posted >= RUN_CAP or today_count + posted >= DAY_CAP:
             log("  이번 실행 상한 도달 → 나머지는 다음 실행에서")
             break
         if today_count + posted >= budget:
-            if src["kind"] != "trend" or today_count + posted >= min(DAY_CAP, budget + 3):
+            over = today_count + posted >= min(DAY_CAP, budget + 3)
+            if over or (src["kind"] != "trend" and not plain_turn()):
                 if not budget_logged:
                     log("  시간대 배분량을 다 씀 → 일반 기사는 다음 실행에서 (화제 기사만 우선)")
                     budget_logged = True
@@ -1847,6 +1854,11 @@ def main():
             posted += 1
         except Exception as e:
             log("  ❌ 올리기 실패:", mask(str(e))[:200])
+            if "modsecurity" in str(e).lower():
+                # 가비아 보안장치가 이 글의 내용을 막은 것 → 다시 써도 또 막히므로 이 기사는 건너뜀
+                # (2026-12-23: 한 기사가 5번 연속 막히면서 작성·이미지 비용만 5번 나갔음)
+                log("  가비아 보안장치가 이 글을 막음 → 이 기사는 건너뜀(다시 시도 안 함)")
+                done.append(src["sid"])
         save_state(done)
         time.sleep(3)
     save_state(done)
