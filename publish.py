@@ -1574,7 +1574,31 @@ def check(art, src):
 # ================================================================ 중복 방지 · 발행 간격
 GAP_MIN = int(os.environ.get("GAP_MIN", "15"))        # 기사 사이 최소 간격(분)
 RUN_CAP = int(os.environ.get("RUN_CAP", "2"))         # 한 번 실행에 최대 기사 수 (자주 돌리는 대신 적게 → 화제 기사가 대기열에 밀리지 않게)
-DAY_CAP = int(os.environ.get("DAY_CAP", "70"))        # 하루 최대 기사 수 (2026-12-22: 50 → 70)
+DAY_CAP = int(os.environ.get("DAY_CAP", "70"))        # 하루 최대 기사 수 (2026-12-28: 양은 70건 유지, 기사 구성만 바꿈 — 사용자 결정)
+# 2026-12-28 구글 색인 보고서: '발견됨 - 색인 안 됨' 923쪽, '크롤링됨 - 색인 안 됨' 967쪽.
+# 12/22 이후 기사(하루 50~70건, 대부분 주요 뉴스)는 400건 가까이 나갔는데 구글 노출이 합쳐 23회뿐이었고,
+# 노출의 91%가 그 전 기사(정책 보도자료·검색 화제 기사)에서 나왔다. → 양은 그대로 두고, 큰 언론과 겹치는 주요 뉴스의 몫을 줄여 노출이 나오는 종류로 채움.
+HOT_DAY_CAP = int(os.environ.get("HOT_DAY_CAP", "15"))   # 주요 뉴스(언론 3곳 이상 공통 보도)는 하루 최대 건수
+HOT_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state", "hot_count.json")
+
+
+def hot_today(add=0):
+    """오늘 올린 주요 뉴스 건수(읽기, add=1 이면 하나 늘려 저장)"""
+    day = datetime.now(KST).strftime("%Y-%m-%d")
+    try:
+        with open(HOT_STATE, encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        d = {}
+    n = int(d.get(day, 0))
+    if add:
+        n += add
+        try:
+            with open(HOT_STATE, "w", encoding="utf-8") as f:
+                json.dump({day: n}, f)
+        except Exception as e:
+            log("  주요 뉴스 건수 저장 실패:", str(e)[:100])
+    return n
 SIM_LIMIT = 0.45                                       # 제목 유사도 이 이상이면 같은 기사로 봄
 
 
@@ -1726,7 +1750,14 @@ def main():
     budget_logged = False
     # 5건 중 1건은 일반 기사(정책·보도자료·날씨·영화 등) 몫으로 남긴다.
     # 화제 기사가 늘 배분량보다 3건 앞서 나가면서 일반 기사가 하루 종일 한 건도 못 나간 날이 있었음(2026-12-23).
-    plain_turn = lambda: (today_count + posted) % 5 == 4
+    # 2026-12-28: 두 건 중 한 건은 일반 기사 몫(예전 5건 중 1건). 검색 노출이 실제로 나오는 쪽이 일반·검색 화제 기사였음.
+    plain_turn = lambda: (today_count + posted) % 2 == 1
+    # 주요 뉴스는 하루 HOT_DAY_CAP 건을 시간대에 나눠 내보낸다. 몫이 남아 있으면 먼저, 다 썼으면 건너뜀
+    hot_allow = min(HOT_DAY_CAP, -(-HOT_DAY_CAP * (mins_today + 90) // 1440))
+    hot_n = hot_today()
+    sources.sort(key=lambda x: not x.get("hot") if hot_n < hot_allow else bool(x.get("hot")))
+    hot_logged = False
+    log(f"[발행 관리] 주요 뉴스 오늘 {hot_n}건 / 지금까지 허용 {hot_allow}건 (하루 최대 {HOT_DAY_CAP}건)")
     if plain_turn():
         sources.sort(key=lambda x: x["kind"] == "trend")   # 일반 기사를 앞으로(같은 종류 안의 순서는 그대로)
         log("  이번 차례는 일반 기사(정책·보도자료 등) 우선")
@@ -1747,6 +1778,11 @@ def main():
             break
         if src["sid"] in done or used.get(lk, 0) >= PER_RUN.get(lk, 1):
             skipped_done += 1 if src["sid"] in done else 0
+            continue
+        if src.get("hot") and hot_n >= hot_allow:
+            if not hot_logged:
+                log(f"  주요 뉴스는 지금 시각 허용량({hot_allow}건)을 다 씀 → 다음 시간대에")
+                hot_logged = True
             continue
         if src["kind"] == "trend":
             blocked, n_same = issue_blocked(src["title"], recent)
@@ -1852,6 +1888,8 @@ def main():
             done.append(src["sid"])
             used[lk] = used.get(lk, 0) + 1
             posted += 1
+            if src.get("hot"):
+                hot_n = hot_today(1)
         except Exception as e:
             log("  ❌ 올리기 실패:", mask(str(e))[:200])
             if "modsecurity" in str(e).lower():
