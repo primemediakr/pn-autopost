@@ -704,17 +704,20 @@ def get(item, *names):
     return ""
 
 
-def fetch_press():
+def fetch_press(api=None):
     today = datetime.now(KST)
     params = {"serviceKey": DATA_KEY,
               "startDate": (today - timedelta(days=1)).strftime("%Y%m%d"),
               "endDate": today.strftime("%Y%m%d")}
-    r = http_get(POLICY_API, params=params, timeout=60)   # 직접 접속 실패 시 국내 서버 경유
+    r = http_get(api or POLICY_API, params=params, timeout=60)   # 직접 접속 실패 시 국내 서버 경유
     if r.status_code != 200:
         raise RuntimeError(mask(f"보도자료 API 오류 {r.status_code}: {r.text[:300]}"))
     text = r.text.strip()
     if text.startswith("{"):
         raise RuntimeError(mask("보도자료 API가 예상과 다른 응답: " + text[:300]))
+    m_auth = re.search(r"<returnAuthMsg>([^<]+)</returnAuthMsg>", text)
+    if m_auth:   # 인증키 미등록·활용신청 안 됨 등 (공공데이터포털 공통 오류 응답)
+        raise RuntimeError("보도자료 API 인증 오류: " + m_auth.group(1))
     root = ET.fromstring(text)
     code = root.findtext(".//resultCode")
     if code and code not in ("0", "00", "INFO-000"):
@@ -1096,6 +1099,38 @@ def src_policy():
                     "credit": f"{dept} 보도자료 (대한민국 정책브리핑)",
                     "photo_caption": f"사진={dept} 제공(대한민국 정책브리핑)", "limit_key": "policy"})
     return out
+
+
+# 정책브리핑 '보도자료' 전체(모든 부처). 정책뉴스(하루 10건 안팎)와 달리 평일 하루 100건 넘게 나온다.
+# 2026-12-29: 일반 기사 재료가 하루 몇 건뿐이라 추가. 공공데이터포털에서 이 서비스의 활용신청이 돼 있어야 받아진다.
+PRESS_ALL_API = "https://apis.data.go.kr/1371000/pressReleaseService/pressReleaseList"
+
+
+def src_press_all():
+    try:
+        items = fetch_press(PRESS_ALL_API)
+    except Exception as e:
+        msg = mask(str(e))[:220]
+        log("  [정책브리핑 보도자료] 받지 못함:", msg)
+        if any(w in msg for w in ("SERVICE_KEY_IS_NOT_REGISTERED", "PERMISSION", "ACCESS_DENIED", "등록되지", "권한", " 30", " 20", "401", "403")):
+            log("  → 공공데이터포털에서 '정책브리핑 보도자료' 서비스 활용신청이 필요해 보임")
+        return []
+    out = []
+    for it in items:
+        body = to_text(get(it, "DataContents", "Contents"))
+        title = get(it, "Title")
+        if len(body) < 400 or not title:
+            continue
+        dept = get(it, "MinisterCode", "DeptName") or "정부"
+        free = is_type1(get(it, "KoglType"))          # 자유 이용 표시가 있을 때만 원문 사진을 쓴다
+        out.append({"sid": "pr:" + (get(it, "NewsItemId", "NewsId", "OriginalUrl") or title), "kind": "press",
+                    "dept": dept, "title": title,
+                    "subtitle": " / ".join(x for x in [get(it, "SubTitle1"), get(it, "SubTitle2")] if x),
+                    "date": get(it, "ApproveDate", "ModifyDate"), "body": body, "url": get(it, "OriginalUrl"),
+                    "html": get(it, "DataContents", "Contents") if free else "", "no_photo": not free,
+                    "credit": f"{dept} 보도자료 (대한민국 정책브리핑)",
+                    "photo_caption": f"사진={dept} 제공(대한민국 정책브리핑)" if free else "", "limit_key": "policy"})
+    return out[:80]
 
 
 def probe(name, base, ops, params):
@@ -1714,7 +1749,7 @@ def main():
         sys.exit(1)
 
     sources = []
-    for name, fn in [("정책브리핑", src_policy), ("부처 보도자료", src_ministries), ("기상특보", src_weather),
+    for name, fn in [("정책브리핑", src_policy), ("정책브리핑 보도자료", src_press_all), ("부처 보도자료", src_ministries), ("기상특보", src_weather),
                      ("영화 박스오피스", src_movie), ("공연 예매", src_stage), ("구글 트렌드", src_trends),
                      ("주요 뉴스(언론 3곳 이상 공통)", src_hot)]:
         try:
@@ -1849,6 +1884,10 @@ def main():
             place = art.get("place") if isinstance(art.get("place"), dict) else None
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], "", "", art.get("summary", ""),
                                                       False, q, person, place)
+        elif src.get("no_photo"):   # 자유 이용 표시가 없는 보도자료: 원문 사진은 쓰지 않고 장소 사진·자료사진·AI 이미지
+            place = art.get("place") if isinstance(art.get("place"), dict) else None
+            img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], "", "", art.get("summary", ""),
+                                                      False, q, None, place)
         else:
             img_url, img_cap, img_ai = featured_image(art["title"], src["dept"], src.get("html", ""),
                                                       src.get("url", "") if src["kind"] == "press" else "",
