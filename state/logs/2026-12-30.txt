@@ -1737,3 +1737,39 @@
   ✅ 예약(11:19): https://pnews.co.kr/?p=1590
   예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지
 끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
+
+===== 10:25 실행 =====
+모드: run / 2026-12-30 10:20 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 7건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 3건
+[부처 보도자료] 후보 20건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 9건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 24, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 50, 한국경제 50, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 51, 머니투데이 60, 서울신문 17
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 34건 / 예약 대기 4건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 35건 (화제 기사는 38건까지)
+[발행 관리] 주요 뉴스 오늘 8건 / 지금까지 허용 8건 (하루 최대 15건)
+▶ (trend) 녹색경제신문·뉴데일리 경제 | 나이스
+  원문 대조 검수 통과
+  자료사진 탈락: 생수병에 특정 브랜드(AQUA CARPATICA)의 로고와 외국어 제품 정보가 뚜렷하게 노출되어 있어 기사 내용과 맞지 않습니다.
+  사진: 원문 사진이 없어 자료사진 사용 (modern water purifier)
+  ✅ 예약(11:34): https://pnews.co.kr/?p=1591
+  예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
