@@ -1992,3 +1992,67 @@
   ✅ 예약(12:30): https://pnews.co.kr/?p=1739
   이번 실행 상한 도달 → 나머지는 다음 실행에서
 끝. 이번에 올린 기사 2건 / 출처별 {'trend': 2}
+
+===== 12:19 실행 =====
+모드: run / 2026-12-31 12:17 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 11건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 10건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 6건
+[부처 보도자료] 후보 26건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 9건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 56, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 49, 한국경제 50, 뉴시스 59, 노컷뉴스 21, 세계일보 20, 국민일보 60, 머니투데이 59, 서울신문 19
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 42건 / 예약 대기 1건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 41건 (화제 기사는 44건까지)
+[발행 관리] 주요 뉴스 오늘 9건 / 지금까지 허용 9건 (하루 최대 15건)
+▶ (trend) 연합뉴스·MBC 뉴스·인천일보 | 캄보디아
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·매일경제 마켓·아시아투데이 | 하나은행
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 동아일보·전자신문 | 차태현
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·뉴스타운·경기일보 | 이상일
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 경향신문·Chosunbiz·연합뉴스 | 청년문화패스
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 매일경제 마켓·로이슈·주간한국 | 전북은행
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+  중복(원문 제목) 제외: 정부 ≈ 정부, 11조5000억 투입해 일자리·훈련 239만 개 지원
+  시간대 배분량을 다 씀 → 일반 기사는 다음 실행에서 (화제 기사만 우선)
+  주요 뉴스는 지금 시각 허용량(9건)을 다 씀 → 다음 시간대에
+  새로 쓸 후보가 없음: 후보 56건 중 2건은 이미 처리한 것
+끝. 이번에 올린 기사 0건 / 출처별 {}
