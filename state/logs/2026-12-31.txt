@@ -7305,3 +7305,154 @@
     "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
   새로 쓸 후보가 없음: 후보 63건 중 39건은 이미 처리한 것
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 21:42 실행 =====
+모드: run / 2026-12-31 21:40 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 21건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 10건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 6건
+[부처 보도자료] 후보 26건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 6건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 48, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 50, 한국경제 50, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 59, 머니투데이 60, 서울신문 23
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 42건 / 예약 대기 0건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 68건 (화제 기사는 70건까지)
+[발행 관리] 주요 뉴스 오늘 9건 / 지금까지 허용 15건 (하루 최대 15건)
+▶ (trend) 뉴시스·국민일보·한국경제·매일경제·SBS | 캄보디아 구금 경주시 공무원 등 한국인 2명 석방…불구속 전환
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴시스·서울신문·매일경제·SBS·머니투데이 | 여야, 지방세기본법 등 2건 연내 처리 합의…3개 일몰법안은 폐기 수순
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴시스·연합뉴스·한겨레·경향신문·SBS | 외교부 "캄보디아서 경주시 공무원 석방…공정한 사법절차 지속 요청할 것"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 경향신문·뉴시스·한겨레·노컷뉴스·매일경제 | 여야, 일몰법안 ‘지방세법·지방세기본법’ 처리 합의…국민의힘, 필리버스터 중단
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴시스·SBS·한겨레·매일경제·연합뉴스 | 與의총서 "국민과 괴리"·"이미 지나간 버스" 갑론을박…金 "탄핵 싸움에 다 걸자"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 한겨레·연합뉴스·서울신문·뉴시스·한국경제 | ‘경찰의 별’ 경무관 승진자 38명 발표…15명은 수사 분야서 발탁
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 머니투데이·SBS·한겨레·뉴시스·연합뉴스 | 울산 파격 선택, 창단 이래 최초 외국인 사령탑 선임... 호주 월드컵 32강·ACL 우승 이끈 포포비치 감
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 경향신문·한겨레·연합뉴스·동아일보·뉴시스 | 인도령 카슈미르에 기록적 폭설로 눈사태···최소 28명 사망·60명 실종
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·뉴스1·로이슈 | 김태효
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·연합뉴스TV·뉴스1 | 카운트다운
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) Chosunbiz·매일경제·뉴스핌 | kbs 연기대상
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴스핌·미주중앙일보·SPOTV NEWS | 서강준
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·KBS 뉴스·동아일보 | 해돋이 시간
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 미주중앙일보·SPOTV NEWS·www.xportsnews.com | 진기주
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 보건복지부 | 새해 18세 청년 첫 국민연금 보험료 지원…군 복무기간 가입 인정
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 재정경제부 | 1월 중 설 민생안정대책 마련…"민생부담 최소화에 역량 집중"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 행정안전부 | 새해부터 정부24 앱 '내 지갑'에서 공공서비스 60종 한눈에
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 보건복지부 | 새해부터 치아 없는 65세 이상 어르신도 임플란트 2개 지원
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 문화체육관광부 | 스포츠·공연 복합형 돔구장 건립 후보지, 부산·인천 선정
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 청와대 | 이 대통령 "양극화 완화에 역량 집중…내수 활성화 대책 신속 추진"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 국토교통부 | 정부, 2차 140개 이전 공공기관 고시…34곳 기관은 법 개정 후
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 고용노동부 | AI가 목표 직업까지 가는 길 알려줘…고용24 '잡케어+' 개시
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 문화체육관광부 | 누구나 차별 없이 여행…'무장애 관광 표준조례안' 첫 마련
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 정부 | 하사 1호봉 월평균 보수 300만 원 넘긴다…동원훈련비도 13만 원
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+  새로 쓸 후보가 없음: 후보 63건 중 39건은 이미 처리한 것
+끝. 이번에 올린 기사 0건 / 출처별 {}
