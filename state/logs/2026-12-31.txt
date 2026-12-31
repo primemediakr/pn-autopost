@@ -2820,3 +2820,121 @@
     "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
   새로 쓸 후보가 없음: 후보 55건 중 39건은 이미 처리한 것
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 15:28 실행 =====
+모드: run / 2026-12-31 14:55 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+  (apis.data.go.kr 직접 접속 실패 → 국내 서버 경유로 받음)
+[정책브리핑] 후보 13건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 10건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 6건
+[부처 보도자료] 후보 26건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 8건
+  [주요 뉴스] 읽은 언론: 연합뉴스 58, 동아일보 50, 조선일보 52, 한겨레 30, 경향신문 50, JTBC 20, 매일경제 50, 한국경제 50, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 58, 머니투데이 60, 서울신문 24
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 42건 / 예약 대기 0건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 50건 (화제 기사는 53건까지)
+[발행 관리] 주요 뉴스 오늘 9건 / 지금까지 허용 11건 (하루 최대 15건)
+▶ (trend) 뉴시스·경향신문·연합뉴스·매일경제·한국경제 | "네팔 홍수 실종 후 신원확인 한국인 2명 중 1명, 두산에너빌 직원…韓국적 네팔인"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 세계일보·매일경제·한겨레·연합뉴스·동아일보 | 한은·예보 등 6개 기관 노조, 광화문 6000명 집결…“지방 이전 원점 재검토”
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 머니투데이·경향신문·국민일보·매일경제·노컷뉴스 | 이혜영 "'이상민 빚 대신 갚아' 정돈안 된 표현" 사과에도..."40억은 뭐였나" 싸늘
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 동아일보·뉴시스·한겨레·국민일보 | ‘2026년 마지막 아너 소사이어티’…원광혁 대표 사랑의열매에 1억원 기부 약정
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·노컷뉴스·머니투데이·매일경제·국민일보 | 부산 북항 돔구장 건립…롯데 홈구장 사직구장 재건축 어쩌나
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 경향신문·뉴시스·한국경제·연합뉴스·머니투데이 | 김종철 경찰청장 “경찰 모든 권한, 국민으로부터 위임…공정과 중립 확고히 지켜야”
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 세계일보·경향신문·한겨레·노컷뉴스 | 추경호, 李 ‘평양감사’ 발언 반박… “정부 돔구장 탈락은 ‘TK 패싱’”
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴시스·경향신문·동아일보·노컷뉴스 | 이 대통령 "양극화 완화에 역량 집중…과감한 내수활성화·기본사회 정책 논의"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 전자신문·한국경제·매일경제 | 삼성 갤럭시 z 시리즈
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+  중복(원문 제목) 제외: 이서진 ≈ SBS 연예대상 30일 개최…유재석·이서진 등 6인 대상 경쟁
+▶ (trend) 연합뉴스·녹색경제신문·마켓인 | 담보 대출
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) KBS 뉴스·연합뉴스 | 골프장
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) KBS 뉴스·매일경제·아주경제 | 박용진
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스TV·아주경제·MBC 뉴스 | 한국투자공사
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스TV·주간조선·아시아경제 | 광고
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 뉴스핌·쿠키뉴스·스포츠경향 | 최가온
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 보건복지부 | 내년 18세 청년 첫 국민연금 보험료 지원…군 복무기간 가입 인정
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 보건복지부 | 내년부터 치아 없는 65세 이상 어르신도 임플란트 2개 지원
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+  새로 쓸 후보가 없음: 후보 57건 중 39건은 이미 처리한 것
+끝. 이번에 올린 기사 0건 / 출처별 {}
