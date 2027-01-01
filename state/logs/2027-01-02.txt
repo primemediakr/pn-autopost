@@ -433,3 +433,119 @@
     "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
   새로 쓸 후보가 없음: 후보 29건 중 10건은 이미 처리한 것
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 00:35 실행 =====
+모드: run / 2027-01-02 00:33 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+[정책브리핑] 후보 3건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 0건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 0건
+[부처 보도자료] 후보 10건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 4건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 55, 한겨레 30, 경향신문 50, SBS 51, JTBC 20, 매일경제 50, 한국경제 50, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 35, 머니투데이 34, 서울신문 8
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 0건 / 예약 대기 0건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 7건 (화제 기사는 10건까지)
+[발행 관리] 주요 뉴스 오늘 0건 / 지금까지 허용 2건 (하루 최대 15건)
+▶ (trend) 경향신문·세계일보·연합뉴스·매일경제·동아일보 | 서울역 진입하던 KTX, 선로 무단진입자와 접촉해 정차···1명 병원 이송
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 경향신문·동아일보·매일경제·머니투데이·서울신문 | 한준호 장관 학력, 이번엔 ‘서울대 철학과’?···행안부 “장관 프로필 수정 중 전임자 파일 노출” 해명
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 머니투데이·경향신문·매일경제·동아일보·국민일보 | 혼자 했다던 'AI 커닝' 세무냥이…40대 여친·가족 계정 20여개 동원 정황
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 세계일보·연합뉴스·매일경제·한겨레·경향신문 | 美 공습 사흘 만에 침묵 깬 ‘쿠바 실세’ 카스트로 “모든 장애물 이겨낼 것”
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 머니투데이·경향신문·동아일보·한겨레·한국경제 | 새해 첫날 휴식 반납한 김장훈…기름 덮친 제주 가며 "점심 200인분 쏜다"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 매일경제·머니투데이·한겨레·한국경제·연합뉴스 | “여보, 내가 어제라도 사자고 했잖아”…170만원 인상에 부담 커진 예비 차주들
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 머니투데이·뉴시스·경향신문·SBS·한국경제 | 레오 14세 교황, 새해 첫 미사 "우월함 드러낼수록 평화와 정의서 멀어져"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) SBS·뉴시스·동아일보·연합뉴스·한국경제 | 피로 물든 새해 첫날 가자지구 '15명 사망'…아이젠코트 취임 후 최다
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 한국경제·조선일보·연합뉴스 | 현금
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 동아일보·한국경제·Chosunbiz | 임세령
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) SBS 뉴스·스포츠경향·Chosunbiz | 김신영
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (trend) 연합뉴스·한국경제·지디넷코리아 | ai 데이터 센터
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (weather) 기상청 | 기상청 기상특보 통보문 (발표 202701020030)
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 산업통상부 | 작년 수출 1조 1931억 달러 '역대 최대'…세계 4위 수출국 도약 전망
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 산업통상부 | 휘발유 최고가격, 1월1일부로 해제…경유·등유는 현행 가격 유지
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (policy) 청와대 | 이 대통령 "함께 도약하는 K-성장 시대로…이제 민생 역전의 시간"
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+▶ (movie) 영화진흥위원회 | 20270101 일별 박스오피스
+  기사 작성 실패: Gemini 오류 402: {
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. 
+  새로 쓸 후보가 없음: 후보 27건 중 10건은 이미 처리한 것
+끝. 이번에 올린 기사 0건 / 출처별 {}
