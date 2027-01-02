@@ -8974,3 +8974,54 @@
   주요 뉴스는 지금 시각 허용량(13건)을 다 씀 → 다음 시간대에
   새로 쓸 후보가 없음: 후보 30건 중 22건은 이미 처리한 것
 끝. 이번에 올린 기사 0건 / 출처별 {}
+
+===== 18:42 실행 =====
+모드: run / 2027-01-02 18:20 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+  (apis.data.go.kr 직접 접속 실패 → 국내 서버 경유로 받음)
+[정책브리핑] 후보 3건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 0건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 0건
+[부처 보도자료] 후보 10건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 7건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 동아일보 50, 조선일보 54, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 35, 한국경제 48, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 49, 머니투데이 60, 서울신문 1
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 23건 / 예약 대기 0건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 59건 (화제 기사는 62건까지)
+[발행 관리] 주요 뉴스 오늘 13건 / 지금까지 허용 13건 (하루 최대 15건)
+  이번 차례는 일반 기사(정책·보도자료 등) 우선
+▶ (trend) 연합뉴스·뉴스핌·경기일보 | 영종도
+  원문 대조 검수 통과
+  자료사진 탈락: 외국어 간판(SPRZEDAM...)과 외국의 소방차가 등장하여 국내 영종도 복합리조트 화재 기사와 장소적 일치성이 맞지 않습니다.
+  자료사진 탈락: 건물 외벽에 폴란드어 문구('SPRZEDAM DZIAŁKĘ')가 적혀 있는 등 해외 화재 현장임이 드러나 국내 영종도 화재 기사에 부적합합니다.
+  자료사진 탈락: 소방차의 형태와 건물에 적힌 외국어(폴란드어) 문구로 보아 해외 화재 현장임이 분명하여 국내 기사와 맞지 않습니다.
+  자료사진 탈락: 국내(영종도) 화재 기사이나 미국 등 외국의 전형적인 소방차 및 영문 표기(LADDER 10 등)가 명확히 보여 어울리지 않음
+  자료사진 탈락: 스위치 및 부품에 'Socomec', 'COMMUTATEUR' 등 특정 브랜드 로고 및 프랑스어 표기가 읽힐 정도로 노출되어 있습니다.
+  사진: 원문 사진이 없어 자료사진 사용 (damaged electrical panel)
+  태그 생성 실패: 화재 워드프레스 오류 400: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>400 Bad Request</title>
+</head><body>
+<h1>Bad Request</h1>
+<p>Your browser sent a request that this server could not understand.<br />
+</p>
+</body></html>
+
+  ✅ 발행: https://pnews.co.kr/news/1786/
+  주요 뉴스는 지금 시각 허용량(13건)을 다 씀 → 다음 시간대에
+끝. 이번에 올린 기사 1건 / 출처별 {'trend': 1}
