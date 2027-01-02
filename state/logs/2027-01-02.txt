@@ -8339,3 +8339,48 @@
   ✅ 예약(15:34): https://pnews.co.kr/?p=1763
   예약이 1시간 넘게 밀려 있음 → 이번 실행은 여기까지
 끝. 이번에 올린 기사 1건 / 출처별 {'policy': 1}
+
+===== 15:08 실행 =====
+모드: run / 2027-01-02 14:43 KST
+[워드프레스] 로그인 성공: *** (권한: administrator)
+[Gemini] 사용할 모델: gemini-3.8-flash
+  (apis.data.go.kr 직접 접속 실패 → 국내 서버 경유로 받음)
+[정책브리핑] 후보 3건
+  [정책브리핑 보도자료] 받지 못함: 보도자료 API 오류 400: <?xml version="1.0" encoding="UTF-8"?>
+<OpenAPI_ServiceResponse>
+<cmmMsgHeader>
+  <errMsg>NO_OPENAPI_SERVICE_ERROR</errMsg>
+  <returnAuthMsg>해당 오픈API 서비스가 없거나 폐기됨</returnAuthMsg>
+  <returnReasonCode>12</
+[정책브리핑 보도자료] 후보 0건
+  [재정경제부] 호출 경로 확인: https://apis.data.go.kr/1053000/brief/list
+[재정경제부] 0건
+  [과학기술정보통신부] 호출 경로 확인: https://apis.data.go.kr/1721000/msitpressreleaseinfo/pressReleaseList
+[과학기술정보통신부] 10건
+  [중소벤처기업부] 호출 경로 확인: https://apis.data.go.kr/1421000/mssPressService_v2/getPressList_v2
+[중소벤처기업부] 0건
+[부처 보도자료] 후보 10건
+[기상특보] 후보 1건
+[영화 박스오피스] 후보 1건
+[공연 예매] 후보 0건
+[구글 트렌드] 후보 7건
+  [주요 뉴스] 읽은 언론: 연합뉴스 60, 조선일보 58, 한겨레 30, 경향신문 50, SBS 60, JTBC 20, 매일경제 49, 뉴시스 60, 노컷뉴스 21, 세계일보 20, 국민일보 49, 머니투데이 60, 서울신문 2
+[주요 뉴스(언론 3곳 이상 공통)] 후보 8건
+[발행 관리] 오늘 14건 / 예약 대기 2건 / 간격 15분 / 1회 최대 2건 / 하루 최대 70건
+[발행 관리] 지금 시각 기준 배분 49건 (화제 기사는 52건까지)
+[발행 관리] 주요 뉴스 오늘 10건 / 지금까지 허용 11건 (하루 최대 15건)
+▶ (trend) 경향신문·연합뉴스·국민일보·머니투데이·SBS | 이란, 유엔 안보리 긴급회의 요청…미 거부권에 실질 조치는 어려울 듯
+  원문 대조 검수 통과
+  사진: 위키미디어 공용 장소 사진 (유엔 안전보장이사회, CC BY-SA 2.0)
+  ✅ 예약(15:49): https://pnews.co.kr/?p=1767
+  주요 뉴스는 지금 시각 허용량(11건)을 다 씀 → 다음 시간대에
+▶ (trend) 바스켓코리아·뉴스핌·스포츠서울 | 고양 소노 대 부산 kcc
+  → 제외: 원문 대조 검수: 근거 자료에 따르면 소노는 직전 경기 패배로 3연승이 끊겼으나 KCC는 2연패 후 1승을 거둔 뒤 KT에 패한 것이므로 '연승 흐름이 끊겼던 두 팀'이라는 서술은 사실과 다릅니다.
+  중복(원문 제목) 제외: 정전 ≈ 노현정 전 아나운서, 20년 만에 KBS 예능 복귀 확정
+▶ (policy) 산업통상부 | 휘발유 최고가격, 1월1일부로 해제…경유·등유는 현행 가격 유지
+  원문 대조 검수 통과
+  원문 페이지 읽기 실패: HTTPSConnectionPool(host='www.korea.kr', port=443): Max retries exceeded with url: /news/policyNewsV
+  사진: 원문 사진이 없어 자료사진 사용 (gas station pump nozzle)
+  ✅ 예약(16:04): https://pnews.co.kr/?p=1768
+  이번 실행 상한 도달 → 나머지는 다음 실행에서
+끝. 이번에 올린 기사 2건 / 출처별 {'trend': 1, 'policy': 1}
